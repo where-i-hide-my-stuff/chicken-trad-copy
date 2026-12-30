@@ -23,7 +23,7 @@ export function About() {
           </Link>
         </article>
       </div>
-      <section className="night">
+      <section className="day">
         <div className="wrap">
           <h2>وين بتلاقينا</h2>
           <Doors />

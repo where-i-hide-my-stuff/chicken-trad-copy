@@ -14,6 +14,7 @@ import { Menu } from './pages/Menu';
 import { NotFound } from './pages/NotFound';
 import { usePath } from './router';
 import { StoreProvider } from './store';
+import { Dock } from './ui/Dock';
 import { Footer } from './ui/Footer';
 import { Header } from './ui/Header';
 
@@ -59,6 +60,7 @@ export function App() {
       </main>
       {/* Nothing extra under the last step of an order, or under the staff's work */}
       {path !== '/checkout' && !path.startsWith('/staff') && <Footer />}
+      <Dock />
     </StoreProvider>
   );
 }

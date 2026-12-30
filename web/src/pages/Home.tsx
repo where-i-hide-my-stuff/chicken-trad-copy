@@ -1,12 +1,12 @@
 import { branches, brand } from '../brand';
 import { home } from '../content';
-import { opening } from '../menu';
+import { categories, categoryKeys, opening, sections } from '../menu';
 import { money } from '../money';
 import { Link, useHeading } from '../router';
 import { useStore } from '../store';
 import { Board } from '../ui/Board';
 import { CartTicket } from '../ui/CartTicket';
-import { Phone } from '../ui/icons';
+import { food, Phone } from '../ui/icons';
 import { Rooster } from '../ui/Rooster';
 import { OpenNow } from '../ui/OpenNow';
 
@@ -27,11 +27,15 @@ export function Home() {
             </Link>
             <OpenNow />
           </div>
-          <Rooster />
+          <div className="badge">
+            <Rooster />
+          </div>
         </div>
       </section>
 
-      <section className="night first" aria-labelledby="board">
+      <Kinds />
+
+      <section className="day first" aria-labelledby="board">
         <div className="wrap beside">
           <div className="frame">
             <h2 id="board">{home.board}</h2>
@@ -46,7 +50,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="sign">
+      <section className="day">
         <div className="wrap how">
           <h2>{home.how}</h2>
           <ol className="skewer">
@@ -99,7 +103,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="night" aria-labelledby="doors">
+      <section className="day" aria-labelledby="doors">
         <div className="wrap">
           <h2 id="doors">{home.branches}</h2>
           <Doors />
@@ -117,6 +121,29 @@ export function Home() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Every part of the menu, one press away */
+function Kinds() {
+  const { items } = useStore();
+  const kinds = items ? sections(items).map(({ category }) => category) : categoryKeys.slice(0, 9);
+  return (
+    <nav className="wrap kinds" aria-label="أقسام المنيو">
+      <ul>
+        {kinds.map((category) => {
+          const Icon = food[category];
+          return (
+            <li key={category}>
+              <Link href={`/menu#${category}`}>
+                <Icon />
+                {categories[category]}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 

@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { branches } from '../brand';
-import { categories, sections } from '../menu';
+import { categories, sections, sameText } from '../menu';
 import { useHeading } from '../router';
 import { useStore } from '../store';
 import { Board } from '../ui/Board';
-import { CartBar, CartTicket } from '../ui/CartTicket';
+import { CartTicket } from '../ui/CartTicket';
+import { Search } from '../ui/icons';
 import { OpenNow } from '../ui/OpenNow';
 
 export function Menu() {
   const heading = useHeading('المنيو والأسعار');
   const { items } = useStore();
-  const parts = items ? sections(items) : [];
+  const [wanted, setWanted] = useState('');
+  const words = sameText(wanted).split(' ').filter(Boolean);
+  const found = items?.filter((item) => {
+    const text = sameText(`${item.name} ${item.description ?? ''} ${item.size ?? ''} ${categories[item.category]}`);
+    return words.every((word) => text.includes(word));
+  });
+  const parts = found ? sections(found) : [];
   const [here, setHere] = useState('');
   const strip = useRef<HTMLElement>(null);
-  const loaded = parts.length > 0;
+  const loaded = Boolean(items?.length);
+  const landed = useRef(false);
 
   // Marks the part of the menu on the screen. Without the observer the links still work
   useEffect(() => {
@@ -24,9 +32,10 @@ export function Menu() {
     );
     document.querySelectorAll('.part').forEach((part) => seen.observe(part));
     // The items came after the page opened, so the browser could not find the place itself
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    if (location.hash && !landed.current) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    landed.current = true;
     return () => seen.disconnect();
-  }, [loaded]);
+  }, [loaded, wanted]);
 
   useEffect(() => {
     const [box, link] = [strip.current, strip.current?.querySelector<HTMLElement>('[aria-current]')];
@@ -36,11 +45,22 @@ export function Menu() {
   }, [here]);
 
   return (
-    <div className="night menu">
+    <div className="menu">
       <div className="wrap menu-top">
         <h1 {...heading}>المنيو</h1>
         <p>الأسعار بالليرة اللبنانية</p>
         <OpenNow />
+        <label className="search">
+          <span className="sr">دوّر بالمنيو</span>
+          <Search />
+          <input
+            type="search"
+            placeholder="دوّر على أكلة"
+            maxLength={60}
+            value={wanted}
+            onChange={(e) => setWanted(e.target.value)}
+          />
+        </label>
       </div>
       {/* The empty strip keeps the place, so the menu does not jump when it arrives */}
       {!loaded && <div className="strip" />}
@@ -59,6 +79,14 @@ export function Menu() {
             <div className="frame coming">
               <Board dishes={items ? [] : undefined} />
               {items && <p>المنيو فاضي هلّق. دقلنا ومنقلك شو في.</p>}
+            </div>
+          )}
+          {loaded && parts.length === 0 && (
+            <div className="frame none" role="status">
+              <p>ما لقينا «{wanted.trim()}» بالمنيو.</p>
+              <button type="button" className="button second" onClick={() => setWanted('')}>
+                شوف المنيو كلّه
+              </button>
             </div>
           )}
           {parts.map(({ category, dishes, noPrice }) => (
@@ -87,7 +115,6 @@ export function Menu() {
         </div>
         <CartTicket />
       </div>
-      <CartBar />
     </div>
   );
 }

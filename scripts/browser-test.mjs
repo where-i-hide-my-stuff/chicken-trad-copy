@@ -2,7 +2,7 @@
 // Only for a test copy on this computer: it adds an account, a delivery area and an order.
 // Needs Playwright, which is not part of the project: npm install --no-save playwright@1
 //   ADMIN_EMAIL=... ADMIN_PASSWORD=... node scripts/browser-test.mjs
-// SHOTS=folder also saves pictures. WIDTH=1440 and SCHEME=dark change the screen.
+// CHANNEL=msedge uses the Edge of this computer. SHOTS=folder also saves pictures. WIDTH=1440 and SCHEME=dark change the screen.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
@@ -12,7 +12,7 @@ const site = process.env.SITE ?? 'http://localhost:3000';
 assert(['localhost', '127.0.0.1'].includes(new URL(site).hostname), 'Only on this computer: this test changes data');
 assert(ADMIN_EMAIL && ADMIN_PASSWORD, 'Set ADMIN_EMAIL and ADMIN_PASSWORD of the test admin');
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.CHANNEL });
 const problems = [];
 let step = 0;
 
@@ -74,7 +74,7 @@ try {
   await add.first().click();
   await add.nth(1).click();
   await look(page, 'menu');
-  await page.getByRole('banner').getByRole('link', { name: /السلة/ }).click();
+  await page.getByRole('link', { name: /السلة/ }).filter({ visible: true }).first().click();
   await look(page, 'cart');
   await button(page, 'كمّل: دليفري أو استلام').click();
 

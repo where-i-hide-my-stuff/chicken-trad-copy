@@ -14,7 +14,7 @@ export function Contact() {
   const heading = useHeading(contact.title);
   return (
     <>
-      <div className="night">
+      <div className="day">
         <div className="wrap">
           <h1 {...heading}>{contact.title}</h1>
           <p className="lead">{contact.lead}</p>

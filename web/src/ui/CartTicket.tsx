@@ -47,18 +47,3 @@ export function CartTicket() {
     </Ticket>
   );
 }
-
-/** On phones, where the ticket is not beside the menu */
-export function CartBar() {
-  const { count, subtotal } = useStore();
-  if (!count) return null;
-  return (
-    <div className="cartbar">
-      <Link href="/cart" className="button">
-        <span className="n">{count}</span>
-        <span>شوف طلبك</span>
-        <strong>{money(subtotal)}</strong>
-      </Link>
-    </div>
-  );
-}

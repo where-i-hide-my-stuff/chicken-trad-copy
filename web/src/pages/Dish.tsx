@@ -3,7 +3,7 @@ import { categories, picture } from '../menu';
 import { Link, useHeading } from '../router';
 import { useStore } from '../store';
 import { Cell } from '../ui/Cell';
-import { CartBar, CartTicket } from '../ui/CartTicket';
+import { CartTicket } from '../ui/CartTicket';
 import { NotFound } from './NotFound';
 
 /** One dish with all its choices. The address is short enough to send to a friend */
@@ -17,7 +17,7 @@ export function Dish({ id }: { id: number }) {
     : [item!];
 
   return (
-    <div className="night menu">
+    <div className="menu">
       <div className="wrap beside">
         <article className="frame one">
           <h1 {...heading}>{item?.name ?? (failed || 'عم نحمّل...')}</h1>
@@ -49,7 +49,6 @@ export function Dish({ id }: { id: number }) {
         </article>
         <CartTicket />
       </div>
-      <CartBar />
     </div>
   );
 }

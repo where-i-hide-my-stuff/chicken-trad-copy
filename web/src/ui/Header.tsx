@@ -51,7 +51,7 @@ export function Header() {
             </nav>
             <Link href="/cart" className="bag">
               <Bag />
-              السلة{count > 0 && <b>{count}</b>}
+              السلة{count > 0 && <b key={count}>{count}</b>}
             </Link>
             <button
               type="button"
