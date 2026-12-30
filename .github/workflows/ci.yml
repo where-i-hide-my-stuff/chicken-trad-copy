@@ -126,27 +126,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     concurrency: staging
-    permissions:
-      contents: read
-      packages: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Publish the image
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # On failure, show the reason on the run's summary page
-          exec > >(tee /tmp/publish.log) 2>&1
-          trap 'echo "::error::$(tail -n 3 /tmp/publish.log | tr "\n" " ")"' ERR
-          # Image names are lowercase and cannot end in - _ or .
-          image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]' | sed 's/[-_.]*$//')"
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build -t "$image:$GITHUB_SHA" -t "$image:staging" .
-          docker push "$image:$GITHUB_SHA"
-          docker push "$image:staging"
       - name: Tell the staging host to update
         env:
           HOOK: ${{ secrets.STAGING_DEPLOY_HOOK }}
         run: |
-          if [ -z "$HOOK" ]; then echo "::notice::No STAGING_DEPLOY_HOOK yet: image published, nothing deployed"; exit 0; fi
+          if [ -z "$HOOK" ]; then echo "::notice::No STAGING_DEPLOY_HOOK yet: nothing deployed"; exit 0; fi
           curl -fsS -X POST "$HOOK" > /dev/null

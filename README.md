@@ -38,19 +38,13 @@ no photos of dishes until the restaurant sends real ones.
 
 Needs Node 22 or newer and Docker.
 
-    npm ci
-    copy .env.example .env      (Linux/macOS: cp)
+    npm run up
 
-In `.env`, set `JWT_SECRET` (32+ random characters), `ADMIN_EMAIL` and
-`ADMIN_PASSWORD` (12+ characters).
+This makes `.env` with new secrets, installs the packages, starts the database, updates its tables, makes the first
+admin, adds the 115 items of the printed menu when the menu is empty, and runs the website. Steps already done are
+skipped. The admin's email and password are in `.env`.
 
-    npm run db:up
-    npm run db:setup
-    npm run db:menu
-    npm run dev
-
-`db:menu` adds the 115 items of the printed menu, only when the menu is empty.
-Open http://localhost:5173. If port 5432 is taken, change it in both
+Open http://localhost:5173. If port 15532 is taken, change it in both
 `docker-compose.yml` and `DATABASE_URL`.
 
 ## What is in it
@@ -215,17 +209,17 @@ A hosted database needs the host's own backups.
 
 ## Staging and deployment
 
-After all checks pass on `main`, CI publishes a Docker image to GitHub's registry (`ghcr.io`),
-tagged with the commit and `staging`. To deploy it automatically:
+No Docker image is stored on GitHub. The host makes the app from the code, with the `Dockerfile`. For Cloudflare
+see [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md). For another host:
 
-1. On your host, create a staging app that runs the `:staging` image, with its own database and secrets.
+1. Create a staging app from this repository, with its own database and secrets. Turn off the host's own automatic
+   deploys, so only tested code goes out.
 2. In the GitHub repository, add the host's deploy hook as the secret `STAGING_DEPLOY_HOOK`.
-3. For production, make a second app that runs the `:production` image, and add `PRODUCTION_DEPLOY_HOOK`.
+   CI calls it after all checks pass on `main`.
+3. For production, make a second app without automatic deploys, and deploy the commit you tested on staging from the
+   host's own page.
 
-To release, open Actions, choose "Deploy to production" and give the commit you tested on staging.
-The same image is deployed; it is not built again. Database migrations run when it starts.
-
-To go back, run it again with the older commit. This brings back the code only, not the database.
+To go back, deploy the older commit. This brings back the code only, not the database.
 
 ## Going back after a bad update
 

@@ -33,7 +33,7 @@ For the legal pages (`npm run placeholders` lists them with their place in `web/
 | What | Why | About |
 |---|---|---|
 | Domain | The address of the site | Paid every year |
-| Host that runs Docker images, with PostgreSQL 17 | Runs the site | Paid every month |
+| Host that runs a `Dockerfile`, with PostgreSQL 17 | Runs the site | Paid every month |
 | Email service with SMTP | Confirming accounts, order emails | Often free for a small number |
 
 Give access by inviting people, never by sending a password in a chat.
@@ -44,7 +44,7 @@ The host is Cloudflare: do the steps of [CLOUDFLARE.md](CLOUDFLARE.md) in place 
 
 Do all of this for a staging copy first. It gets its own database and its own secrets.
 
-1. On the host, make an app from the image `ghcr.io/<owner>/<repository>:staging` that GitHub builds after every push.
+1. On the host, make an app from this repository. The host builds it with the `Dockerfile`.
 2. Make a PostgreSQL 17 database that is not open to the internet.
 3. Fill in the settings:
 
@@ -77,7 +77,7 @@ Checks on staging:
 - [ ] The security checks once more on staging
 - [ ] The five-minute test below with three people
 
-Then the same settings for production with `PRODUCTION_DEPLOY_HOOK`, real prices, no test orders, and one real order
+Then the same settings for production, real prices, no test orders, and one real order
 on the live address. Paste the address with `/?v=1` at the end into WhatsApp to see the sharing picture.
 
 ## 4. Five-minute test with three people
