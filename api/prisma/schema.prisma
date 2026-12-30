@@ -134,7 +134,7 @@ model Order {
   id               Int           @id @default(autoincrement())
   // Only old orders have an owner. Customers order without an account
   userId           Int?
-  user             User?         @relation(fields: [userId], references: [id])
+  user             User?         @relation(fields: [userId], references: [id], onDelete: Restrict)
   status           OrderStatus   @default(NEW)
   totalCents       BigInt
   // Random, made by the client. A repeated request cannot create a second order,

@@ -2,7 +2,6 @@
 
 ## Opening screen
 A still screen, no video or 3D: name, one real food photo (none yet: text only), headline 1 from `04-design.md`, "اطلب هلّق", pickup and hours, three menu prices.
-Mockup: https://claude.ai/artifact/MHaVC53mUpxGoGvFFvWyu2 (private until the owner of that link shares it).
 
 ## Backend changes
 | Change | What | Task |

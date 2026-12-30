@@ -60,7 +60,7 @@ Added by the owner:
 
 Order by WhatsApp (from the owner): the customer fills the basket, presses order, and WhatsApp opens with the order written, to the restaurant's number. The restaurant answers there.
 
-How to build it (Claude's proposal):
+How to build it (proposal):
 - The site saves the order first, so it is in the staff list with prices from the server. Then a button "ابعت الطلب عالواتساب" opens `https://wa.me/<number>?text=<order>`. The customer still presses send inside WhatsApp.
 - The message has the order number, items, quantities, total, delivery or pickup, name, phone, address and note. Encode it with `encodeURIComponent`.
 - "My orders" keeps the button, in case the message was not sent. An order in the staff list may have no WhatsApp message yet.
@@ -70,7 +70,7 @@ How to build it (Claude's proposal):
 
 For task 05: pickup (no address, no fee) and showing the total in dollars are new backend and screen work.
 
-Claude's recommendations, used with the owner's permission (restaurant to confirm):
+Recommendations, used with the owner's permission (restaurant to confirm):
 - Menu 700 means 700,000.
 - Arabic name «تشكن طراد». Arabic only, no English for now.
 - Customers order on the site. Both branches share one staff order list.
@@ -87,6 +87,6 @@ For task 05: the template has CASH and TRANSFER, and a transfer order must be pa
 
 ## Decisions and reasons
 
-- Claude: master prompt is `docs/MASTER-PROMPT.md` (the v2 text). The older version is not used: it forces video and 3D.
+- Master prompt is `docs/MASTER-PROMPT.md` (the v2 text). The older version is not used: it forces video and 3D.
 - Owner: the photos in `docs/business/` are the business information. See `docs/business/BRIEF.md`.
-- Claude: `main` was first filled with the template at `afc51d7`, the one push to main, so the empty repository had code.
+- `main` was first filled with the template at `afc51d7`, the one push to main, so the empty repository had code.
