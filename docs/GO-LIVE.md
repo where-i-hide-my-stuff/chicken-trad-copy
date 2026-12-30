@@ -8,18 +8,17 @@ A box is ticked only when it was really done.
 Type these into the staff screens (no programmer needed):
 
 - [ ] Delivery places and the fee of each. **Without them the site offers pickup only.**
-- [ ] WhatsApp number: one for both branches, or one each
+- [ ] WhatsApp: معركة is probably 70/937613 (on the logo of its WhatsApp status); العباسية is unknown. Send one test message
 - [ ] Dollar rate. Empty means customers cannot choose dollars
 - [ ] Prices of pizza, crepe and juice (now "السعر بالتلفون"), and drinks (now hidden)
-- [ ] Real photos of the food
+- [ ] Real photos of the food. Now three dishes show the picture of their poster, which looks computer-made
 
 To be confirmed:
 
-- [ ] The spelling of the name: «تشكن طراد» is used; posters and Instagram have others
-- [ ] 700 on the menu means 700,000 L.L.
+- [ ] The spelling of the name: «تشكن طراد» is used, as on the poster; Instagram has «تشيكن طراد»
 - [ ] صحن بطاطا: 550 is the large one and 450 the small one
 - [ ] Does معركة deliver too? Now all deliveries go to العباسية
-- [ ] The clean logo file
+- [ ] The original logo file, if there is one. The site has its own drawing of it
 
 For the legal pages (`npm run placeholders` lists them with their place in `web/src/content.ts`):
 

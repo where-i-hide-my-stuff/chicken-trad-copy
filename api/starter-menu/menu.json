@@ -46,21 +46,24 @@
     "name": "فروج عالفحم",
     "price": 1100,
     "description": "مع بطاطا وثوم و2 صوص حر",
-    "featured": true
+    "featured": true,
+    "picture": "charcoal.jpg"
   },
   {
     "category": "CHICKEN",
     "name": "فروج بروستد 8 قطع",
     "price": 1200,
     "description": "مع بطاطا وثوم وكبيس وحر وسلطة",
-    "featured": true
+    "featured": true,
+    "picture": "broast.jpg"
   },
   {
     "category": "CHICKEN",
     "name": "فروج عالغاز",
     "price": 900,
     "description": "مع بطاطا",
-    "featured": true
+    "featured": true,
+    "picture": "gas.jpg"
   },
   {
     "category": "CHICKEN",

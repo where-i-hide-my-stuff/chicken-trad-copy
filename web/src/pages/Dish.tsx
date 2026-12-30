@@ -23,7 +23,7 @@ export function Dish({ id }: { id: number }) {
           <h1 {...heading}>{item?.name ?? (failed || 'عم نحمّل...')}</h1>
           {item && (
             <>
-              {item.imageVersion && <img src={picture(item)} alt={item.name} width="600" height="600" />}
+              {item.imageVersion && <img src={picture(item)} alt={item.name} width="640" height="427" />}
               {item.description && <p>{item.description}</p>}
               {item.priceCents === null ? (
                 <p>

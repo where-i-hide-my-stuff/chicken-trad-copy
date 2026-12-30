@@ -15,19 +15,28 @@ type Row = {
   description?: string;
   featured?: boolean;
   hidden?: boolean;
+  picture?: string;
 };
 
 async function seed() {
   const menu = JSON.parse(readFileSync(join(__dirname, '../starter-menu/menu.json'), 'utf8')) as Row[];
+  const folder = join(__dirname, '../starter-menu/pictures');
   const db = new PrismaService();
   try {
     if (await db.item.count()) throw new Error('The menu already has items, so nothing was changed');
-    const data = menu.map(({ price, ...item }) => ({
-      ...item,
-      priceCents: price === null ? null : price * 1000 * 100,
-    }));
-    const { count } = await db.item.createMany({ data });
-    console.log(`Added ${count} items`);
+    // All or nothing: a menu that stopped halfway could not be started again
+    await db.$transaction(
+      menu.map(({ price, picture, ...item }) =>
+        db.item.create({
+          data: {
+            ...item,
+            priceCents: price === null ? null : price * 1000 * 100,
+            image: picture ? { create: { type: 'image/jpeg', data: readFileSync(join(folder, picture)) } } : undefined,
+          },
+        }),
+      ),
+    );
+    console.log(`Added ${menu.length} items`);
   } finally {
     await db.$disconnect();
   }

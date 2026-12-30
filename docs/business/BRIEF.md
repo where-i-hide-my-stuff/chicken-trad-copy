@@ -8,8 +8,10 @@ Read from the photos in this folder. The photo wins if this text differs. Do not
 - Branch 2: العباسية، الشارع العام. Phones 81/606280, 76/455846
 - Slogan on posters: الطعم الأصلي .. على أصوله
 
+- WhatsApp: the status «مطعم طراد معركه» has 70/937 613 in its logo, so معركة probably uses that number. No picture shows one for العباسية.
+
 ## Prices
-The menu writes short numbers (700); posters also write 1,100,000. Likely thousands of L.L. UNCONFIRMED.
+Thousands of L.L.: 700 is 700,000. The posters show it: gas chicken is «900», charcoal chicken «1,100,000».
 
 ### مشاوي
 كيلو: مشاوي مشكل 1900، كفته 2000، طاووق 1700، شقف 2400. سندويش: شقف 450، كفته 400، طاووق 400
@@ -35,11 +37,11 @@ The menu writes short numbers (700); posters also write 1,100,000. Likely thousa
 - كريب: White, Oreo, Lotus White, Pistachios, Nutella, Kinder, Lotus, Brownies
 
 ## Answers
-See `docs/PROGRESS.md`. Some poster pictures look generated or heavily edited: use real photos.
+See `docs/PROGRESS.md`. Some poster pictures look generated or heavily edited: replace them with real photos when there are some. Until then the site shows the food of the three posters (`api/starter-menu/pictures`).
 
 ## Instagram (link from 014, 28 Dec 2026)
 
 - https://www.instagram.com/chicken_trad/ (@chicken_trad). Link it from the footer and the contact page.
-- Name shown there: «تشيكن طراد». Printed material also has «تشكن طراد» and «تشيكن تريد», so the restaurant must confirm one.
-- Logo there: rooster, "Chicken Trad, Snacks & grills, 70/937 613". A clean logo file is still needed.
+- Name shown there: «تشيكن طراد». Printed material also has «تشكن طراد» and «تشيكن تريد», The site uses «تشكن طراد», as on the poster with both branches.
+- Logo there: rooster, "Chicken Trad, Snacks & grills, 70/937 613". The site has its own sharp drawing of the rooster; the original file would still be better.
 - Highlights include pizza and a chocolate dessert. These are possible photos: get the original files and permission from the restaurant first.

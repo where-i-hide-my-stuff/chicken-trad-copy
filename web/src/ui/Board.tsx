@@ -30,7 +30,7 @@ export function Board({ dishes }: { dishes?: Dish[] }) {
     <ul className="board">
       {dishes.map(({ name, description, items }) => (
         <li key={items[0].id} data-many={items.length > 1 || undefined}>
-          {items[0].imageVersion && <img src={picture(items[0])} alt="" width="72" height="72" loading="lazy" />}
+          {items[0].imageVersion && <img src={picture(items[0])} alt="" width="80" height="80" loading="lazy" />}
           <div className="dish">
             <h3>{description ? <Link href={`/menu/${items[0].id}`}>{name}</Link> : name}</h3>
             {description && <p>{description}</p>}

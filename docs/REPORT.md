@@ -65,7 +65,7 @@ No High or Critical weakness was found.
 - No host, so no HTTPS, staging, live backup, rollback or load test (tasks 33 and 34 are written steps, not done work).
 - No person with a screen reader and no test with real customers. The test for three people is in [GO-LIVE.md](GO-LIVE.md).
 - The Arabic was not read by a Lebanese editor, nor the legal pages by a lawyer.
-- Assumed: 700 means 700,000 L.L.; the spelling «تشكن طراد»; the larger صحن بطاطا is 550.
+- Assumed: the spelling «تشكن طراد»; the larger صحن بطاطا is 550.
 - Skipped because the owner said so: order steps such as "in the kitchen" (07), video and 3D (24 to 27).
 
 ## 5. What you must do
