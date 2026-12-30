@@ -77,7 +77,6 @@ Follow [GO-LIVE.md](GO-LIVE.md) from the top. The first three things to ask the 
 
 - **High, before going live:** the legal pages are drafts with 10 missing facts (`npm run placeholders`).
 - **Medium:** anyone with an email address can send a false order. Staff should call before a large first order.
-- **Medium:** staff accounts can work without two-factor login; only admins must use it.
 - **Low:** both branches share one list. If it gets busy, orders should be filtered by branch.
 - **Low:** no "closed today" switch for holidays. Until then, change the hours.
 - **Low:** the repository is public (the owner's decision).

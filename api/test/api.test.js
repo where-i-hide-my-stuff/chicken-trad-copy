@@ -14,7 +14,7 @@ Object.assign(process.env, {
 });
 let app, url;
 const email = `t${Date.now()}@example.com`;
-const password = 'password123';
+const password = 'blue-river-stone';
 
 const mails = [];
 const linkToken = (to) => mails.findLast((mail) => mail.to === to).text.match(/#\w+=([\w-]+)/)[1];
@@ -964,4 +964,61 @@ test('page tags: escaped names, 404 for missing pages, no hidden items in the si
   const map = await pages.sitemap();
   assert.ok(map.includes(`/menu/${shown.id}<`) && !map.includes(`/menu/${hidden.id}<`) && !map.includes('/staff'));
   await db().item.deleteMany({ where: { id: { in: [shown.id, hidden.id] } } });
+});
+
+test('passwords that are easy to guess are refused, old ones still sign in', async () => {
+  const address = `easy-${email}`;
+  for (const easy of ['password', 'Password123', 'P@ssw0rd!', '12345678', 'aaaaaaaa', 'qwertyuiop']) {
+    const res = await call('auth/register', { body: { email: address, password: easy } });
+    assert.equal(res.status, 400, easy);
+    assert.match((await res.json()).errors.join(), /easy to guess/);
+  }
+  assert.equal(await db().user.count({ where: { email: address } }), 0);
+
+  // An account from before this rule can sign in, but cannot choose another easy password
+  const old = await require('bcryptjs').hash('password', 4);
+  const user = await db().user.create({ data: { email: address, password: old, emailVerified: true } });
+  const login = await call('auth/login', { body: { email: address, password: 'password' } });
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const change = { currentPassword: 'password', newPassword: 'welcome2026' };
+  assert.equal((await call('auth/password', { cookie, body: change })).status, 400);
+  await call('auth/forgot', { body: { email: address } });
+  while (!mails.some((mail) => mail.to === address)) await new Promise((resolve) => setTimeout(resolve, 20));
+  const token = linkToken(address);
+  assert.equal((await call('auth/reset', { body: { token, newPassword: 'letmein123' } })).status, 400);
+  await db().authToken.deleteMany({ where: { userId: user.id } });
+});
+
+test('staff need two-factor login too, and are customers until then', async () => {
+  const address = `staff2fa-${email}`;
+  await call('auth/register', { body: { email: address, password } });
+  await db().user.update({ where: { email: address }, data: { emailVerified: true, role: 'STAFF' } });
+  const login = await call('auth/login', { body: { email: address, password } });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  process.env.REQUIRE_ADMIN_2FA = 'true';
+  try {
+    assert.equal((await (await call('auth/me', { cookie })).json()).needsTwoFactor, true);
+    assert.equal((await call('contact', { cookie })).status, 403);
+    await db().user.update({ where: { email: address }, data: { totpEnabled: true } });
+    assert.equal((await call('contact', { cookie })).status, 200);
+  } finally {
+    delete process.env.REQUIRE_ADMIN_2FA;
+  }
+});
+
+test('the database itself refuses impossible prices, fees and quantities', async () => {
+  const { id: userId } = await makeUser('numbers', 'CUSTOMER');
+  const order = (data, line) =>
+    db().order.create({ data: { userId, totalCents: 1, ...data, lines: { create: [{ name: 'x', ...line }] } } });
+  const good = { priceCents: 1, quantity: 1 };
+  await assert.rejects(db().item.create({ data: { name: 'x', priceCents: -1 } }), /Item_priceCents_check/);
+  await assert.rejects(order({ totalCents: -1 }, good), /Order_totalCents_check/);
+  await assert.rejects(order({ deliveryFeeCents: -1 }, good), /Order_deliveryFeeCents_check/);
+  await assert.rejects(order({}, { priceCents: -1, quantity: 1 }), /OrderLine_priceCents_check/);
+  await assert.rejects(order({}, { priceCents: 1, quantity: 0 }), /OrderLine_quantity_check/);
+  await assert.rejects(
+    db().deliveryArea.create({ data: { name: `x${Date.now()}`, feeCents: -1 } }),
+    /DeliveryArea_feeCents_check/,
+  );
 });

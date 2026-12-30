@@ -27,7 +27,7 @@ const known: Record<string, string> = {
   'You have open orders. Cancel them or wait for delivery first.':
     'عندك طلب مفتوح. الغيه أو استلمه قبل ما تمحي الحساب.',
   'Two-factor login is already on': 'التحقق بخطوتين شغّال من قبل.',
-  'Turn on two-factor login to use admin features': 'شغّل التحقق بخطوتين لتقدر تستعمل الإدارة.',
+  'Turn on two-factor login to use staff features': 'شغّل التحقق بخطوتين لتقدر تستعمل الإدارة.',
   'At least one active admin is needed': 'لازم يضل في مدير واحد شغّال على الأقل.',
   'You cannot change your own account here': 'ما فيك تعدّل حسابك من هون.',
   'This account was deleted': 'هالحساب انمحى.',
@@ -46,6 +46,7 @@ const patterns: [RegExp, string][] = [
   [/^Item \d+ (does not exist|has no price yet)$/, 'في صنف بالسلة ما عاد متوفر. رجاع عالسلة وشيله.'],
   [/must be an email/, 'الإيميل مش مكتوب صح. متلاً: name@example.com'],
   [/WhatsApp number/, 'رقم الواتساب بينكتب مع رمز البلد وأرقام بس، متل 96170123456'],
+  [/easy to guess/, 'كلمة السر سهلة وبتنحزر. جرّب 3 أو 4 كلمات ما إلن علاقة ببعض.'],
   [/password must be longer/i, 'كلمة السر لازم تكون 8 أحرف أو أكتر.'],
 ];
 
