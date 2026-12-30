@@ -1,7 +1,7 @@
 // The full version, with server and database: npx wrangler deploy -c cloudflare/wrangler.jsonc. Steps: docs/CLOUDFLARE.md
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "chicken-trad-full",
+  "name": "chicken-trad-copy-full",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
   // Settings typed in the dashboard stay after every deploy

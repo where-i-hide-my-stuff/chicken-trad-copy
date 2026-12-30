@@ -4,8 +4,13 @@ import type { Item, Shop } from './menu';
 
 // The test version (npm run build:static) has no server: no accounts, no orders and no staff screens.
 // The menu comes from the file that also fills the database of the full version
+const pictures = import.meta.glob<string>('../../api/starter-menu/pictures/*.jpg', {
+  eager: true,
+  query: '?url&no-inline',
+  import: 'default',
+});
 const items = menu
-  .map(({ price, ...item }, i): Item => ({
+  .map(({ price, picture, ...item }, i): Item => ({
     size: null,
     description: null,
     hidden: false,
@@ -14,7 +19,8 @@ const items = menu
     id: i + 1,
     priceCents: price === null ? null : price * 1000 * 100,
     version: 0,
-    imageVersion: null,
+    imageVersion: picture ? 1 : null,
+    imageUrl: picture && pictures[`../../api/starter-menu/pictures/${picture}`],
   }))
   .filter((item) => !item.hidden);
 

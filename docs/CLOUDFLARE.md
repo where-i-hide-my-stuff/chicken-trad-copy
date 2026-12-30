@@ -6,12 +6,14 @@ Like the Oriental Patisserie site: only the pages and the menu file `api/starter
 accounts, staff screens or online orders. The cart adds up, and the customer sends the order by WhatsApp to `testWhatsapp` in
 `web/src/brand.ts`. **That number is temporary: put the restaurant's number before customers use the site.**
 
+The Worker is called `chicken-trad-copy`, so it never replaces the site of the original repository.
+
 Cloudflare: import this repository, build command `npm run build`, deploy command `npx wrangler deploy`. No settings.
 Every push to `main` updates it. It is hidden from Google (`noindex` in `web/vite.config.ts`).
 
 ## Full version (later)
 
-`cloudflare/wrangler.jsonc` tells Cloudflare how to run it. Make a second Worker for it, with the name `chicken-trad-full`.
+`cloudflare/wrangler.jsonc` tells Cloudflare how to run it. Make a second Worker for it, with the name `chicken-trad-copy-full`.
 
 1. **Plan:** turn on Workers Paid. Containers do not run on the free plan.
 2. **Database:** Cloudflare dashboard, Hyperdrive, Create PlanetScale, and choose **Postgres**. Any other PostgreSQL

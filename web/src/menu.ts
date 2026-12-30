@@ -28,6 +28,8 @@ export type Item = {
   featured: boolean;
   version: number;
   imageVersion: number | null;
+  // Only in the test version, where no server sends the picture
+  imageUrl?: string;
 };
 export type Area = { id: number; name: string; feeCents: number };
 export type Shop = {
@@ -41,7 +43,7 @@ export type Shop = {
 };
 
 export const fullName = (item: Pick<Item, 'name' | 'size'>) => (item.size ? `${item.name} (${item.size})` : item.name);
-export const picture = (item: Item) => `/api/v1/items/${item.id}/image?v=${item.imageVersion}`;
+export const picture = (item: Item) => item.imageUrl ?? `/api/v1/items/${item.id}/image?v=${item.imageVersion}`;
 
 /** For search: the same word however it is typed, such as طاووق or طاوُوق, أ or ا, ة or ه */
 export const sameText = (text: string) =>
