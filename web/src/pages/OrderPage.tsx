@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, isStaff } from '../api';
+import { api, ApiError } from '../api';
 import { branches } from '../brand';
 import type { Order } from '../menu';
 import { dollars } from '../money';
+import { setMyOrder, useMyOrder } from '../myOrder';
 import { Link, useHeading } from '../router';
 import { useStore } from '../store';
 import { Confirm } from '../ui/Confirm';
@@ -11,36 +12,37 @@ import { Result } from '../ui/Result';
 import { Ticket } from '../ui/Ticket';
 import { useSend } from '../useSend';
 import { orderMessage, paymentText, restaurantNumber, whatsappLink } from '../whatsapp';
-import { Status, time } from './OrderStatus';
-import { SignIn } from './SignIn';
+import { Status, time } from '../account/OrderStatus';
 
-/** One order: the confirmation right after sending it, and later the place to follow it */
-export function OrderPage({ id }: { id: number }) {
-  const { user, userKnown, shop } = useStore();
+/** The last order of this browser: the confirmation right after sending it, and later the place to follow it */
+export function OrderPage() {
+  const { shop } = useStore();
   const [order, setOrder] = useState<Order | null>(null);
   const { busy, error, setError, done, send } = useSend();
   const isNew = new URLSearchParams(location.search).has('new');
-  const heading = useHeading(`طلب رقم ${id}`);
+  const key = useMyOrder();
+  const heading = useHeading('طلبي');
 
   const load = useCallback(
     () =>
-      api<Order>(`orders/${id}`)
+      api<Order>('orders/mine', 'POST', { requestId: key })
         .then(setOrder)
-        .catch((e: Error) => setError(e.message)),
-    [id, setError],
+        .catch((e: ApiError) => (e.status === 404 ? setMyOrder('') : setError(e.message))),
+    [key, setError],
   );
   useEffect(() => {
-    if (user) void load();
-  }, [user, load]);
+    if (key) void load();
+  }, [key, load]);
 
-  if (userKnown && !user)
+  if (!key)
     return (
       <div className="day">
         <div className="wrap narrow">
-          <h1 {...heading}>طلب رقم {id}</h1>
-          <div className="panel">
-            <SignIn lead="فوت لتشوف هالطلب." />
-          </div>
+          <h1 {...heading}>طلبي</h1>
+          <p>ما في طلب من هالمتصفح. إذا بعتت طلب من تلفون تاني، افتحه من هونيك.</p>
+          <Link href="/menu" className="button">
+            افتح المنيو
+          </Link>
         </div>
       </div>
     );
@@ -49,14 +51,14 @@ export function OrderPage({ id }: { id: number }) {
   const branch = branches[order?.branch ?? 'ABBASIYEH'];
   const cancel = () =>
     send(async () => {
-      setOrder(await api<Order>(`orders/${id}/cancel`, 'POST', {}));
+      setOrder(await api<Order>('orders/mine/cancel', 'POST', { requestId: key }));
       return 'التغى الطلب.';
     });
 
   return (
     <div className="day">
       <div className="wrap narrow">
-        <h1 {...heading}>{isNew && order?.status === 'NEW' ? 'وصل طلبك!' : `طلب رقم ${id}`}</h1>
+        <h1 {...heading}>{isNew && order?.status === 'NEW' ? 'وصل طلبك!' : 'طلبي'}</h1>
         {!order && !error && <p aria-busy="true">لحظة...</p>}
         {!order && <Result error={error} />}
         {order && (
@@ -121,7 +123,7 @@ export function OrderPage({ id }: { id: number }) {
                 )}
               </dl>
               <Result error={error} done={done} />
-              {order.status === 'NEW' && !isStaff(user) && (
+              {order.status === 'NEW' && (
                 <Confirm
                   danger
                   label="الغي الطلب"
@@ -132,8 +134,8 @@ export function OrderPage({ id }: { id: number }) {
                 />
               )}
             </Ticket>
-            <Link href="/account" className="more">
-              كل طلباتي
+            <Link href="/menu" className="more">
+              رجاع عالمنيو
             </Link>
           </>
         )}

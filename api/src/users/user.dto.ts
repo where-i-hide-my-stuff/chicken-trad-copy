@@ -1,7 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, Max, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsInt, Max, Min, ValidateIf } from 'class-validator';
+
+export class NewStaff {
+  @IsEmail()
+  @ApiProperty()
+  email: string;
+}
 
 export class UserEdit {
   // Optional, but null is not accepted

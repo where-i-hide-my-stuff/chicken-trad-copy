@@ -2,6 +2,7 @@ import { isStaff } from '../api';
 import { Link, useHeading, usePath } from '../router';
 import { useStore } from '../store';
 import { SignIn } from '../account/SignIn';
+import { Account } from './Account';
 import { AuditLog } from './AuditLog';
 import { Items } from './Items';
 import { Messages } from './Messages';
@@ -16,6 +17,7 @@ const pages = [
   { path: '/staff/messages', title: 'الرسائل', admin: false, content: Messages },
   { path: '/staff/users', title: 'الحسابات', admin: true, content: Users },
   { path: '/staff/log', title: 'السجل', admin: true, content: AuditLog },
+  { path: '/staff/account', title: 'حسابي', admin: false, content: Account },
 ];
 
 export default function Staff() {
@@ -25,6 +27,8 @@ export default function Staff() {
   const page = mine.find((one) => one.path === path);
   // The server checks every request too: this only decides what is worth showing
   const allowed = isStaff(user);
+  // Two-factor login is turned on here, so this page opens without it
+  const own = !!user && path === '/staff/account';
 
   return (
     <div className="day staff">
@@ -39,18 +43,18 @@ export default function Staff() {
           </nav>
         )}
         {/* The key gives each page its own heading, so the focus moves */}
-        <Title key={path} title={allowed ? (page?.title ?? 'الصفحة مش موجودة') : 'الإدارة'} />
+        <Title key={path} title={allowed || own ? (page?.title ?? 'الصفحة مش موجودة') : 'الإدارة'} />
         {!userKnown && <p aria-busy="true">لحظة...</p>}
         {userKnown && !user && (
           <div className="panel narrow">
             <SignIn />
           </div>
         )}
-        {user && !allowed && (
+        {user && !allowed && !own && (
           <p className="message">
             {user.needsTwoFactor ? (
               <>
-                لازم <Link href="/account">تشغّل التحقق بخطوتين</Link> لتفتح الإدارة.
+                لازم <Link href="/staff/account">تشغّل التحقق بخطوتين</Link> لتفتح الإدارة.
               </>
             ) : (
               <>
@@ -59,7 +63,7 @@ export default function Staff() {
             )}
           </p>
         )}
-        {allowed && page && <page.content />}
+        {(allowed || own) && page && <page.content />}
       </div>
     </div>
   );

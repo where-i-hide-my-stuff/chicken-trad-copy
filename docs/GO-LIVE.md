@@ -33,7 +33,7 @@ For the legal pages (`npm run placeholders` lists them with their place in `web/
 |---|---|---|
 | Domain | The address of the site | Paid every year |
 | Host that runs a `Dockerfile`, with PostgreSQL 17 | Runs the site | Paid every month |
-| Email service with SMTP | Confirming accounts, order emails | Often free for a small number |
+| Email service with SMTP | Links for the staff, order emails | Often free for a small number |
 
 Give access by inviting people, never by sending a password in a chat.
 
@@ -66,7 +66,7 @@ Do all of this for a staging copy first. It gets its own database and its own se
 Checks on staging:
 
 - [ ] `http://` goes to `https://`
-- [ ] One real order from a phone: account, email link, order, WhatsApp, staff screen, delivered
+- [ ] One real order from a phone: order, WhatsApp, staff screen, delivered
 - [ ] Password reset email
 - [ ] Automatic daily backup, stored somewhere else, with `TOTP_KEY` kept apart from it
 - [ ] One restore really tried. Write down how much can be lost and how long it takes

@@ -49,15 +49,15 @@ Open http://localhost:5173. If port 15532 is taken, change it in both
 
 ## What is in it
 
-**Accounts:** register, sign in and out, email verification, password reset and change, email change,
-two-factor login with backup codes, data export, account deletion, admin user management.
+**Accounts:** only for the staff, at `/staff`. No page links to it. The admin adds people by email. Sign in and out, password
+reset and change, email change, two-factor login with backup codes, data export, account deletion.
 
 **Security:** roles checked on the server, routes locked by default, bcrypt, secure cookies, CSRF checks,
 input validation, security headers, rate limits, account pause after wrong passwords, audit log.
 
 **For customers:** menu by category with sizes, pictures and "ask for the price", a cart that survives a reload,
-sign-in inside the checkout, delivery by area or pickup, cash or Whish, lira or dollars, an order page with a
-WhatsApp button, cancelling, contact form, emails in Arabic.
+ordering without an account, delivery by area or pickup, cash or Whish, lira or dollars, an order page with a
+WhatsApp button, cancelling, contact form, and a button that makes the site yellow instead of red.
 
 **For the restaurant:** waiting orders first (new ones appear every 30 seconds), menu with hidden and featured items,
 delivery places and fees, opening hours, dollar rate, WhatsApp numbers, messages, accounts, audit log.
@@ -70,11 +70,15 @@ weekly dependency update requests.
 
 | Route | Access |
 |---|---|
-| `POST /api/v1/auth/register`, `/api/v1/auth/login` | Anyone |
+| `POST /api/v1/auth/login` | Anyone, but only staff accounts exist |
+| `POST /api/v1/orders` | Anyone, 10 a minute |
+| `POST /api/v1/orders/mine`, `/api/v1/orders/mine/cancel` | Who has the random `requestId` of the order, for 7 days |
+| `GET /api/v1/orders`, `GET` and `PATCH /api/v1/orders/:id` | Staff |
 | `POST /api/v1/auth/logout` | Signed in |
 | `GET /api/v1/auth/me` | Signed in |
 | `POST /api/v1/auth/password` | Signed in |
 | `GET /api/v1/users?page=1&limit=20` | Admin |
+| `POST /api/v1/users` (`email`): adds staff and sends a link | Admin |
 | `PATCH /api/v1/users/:id` (`role`, `disabled`) | Admin |
 | `GET /api/v1/users/audit?page=1&limit=20` (newest first) | Admin |
 | `GET /api/v1/health` | Anyone |
@@ -121,7 +125,7 @@ ownership on every read and change.
     api/src/common     shared helpers
     api/prisma         database schema and migrations
     web/src/pages      what customers see
-    web/src/account    sign-in, my orders, settings
+    web/src/account    sign-in and settings of the staff
     web/src/staff      loaded only by staff
     web/src/ui         ticket, menu board, fields, buttons
     web/src/store.tsx  menu, cart and signed-in user
@@ -178,15 +182,15 @@ Before going live follow [docs/GO-LIVE.md](docs/GO-LIVE.md). Create the first ad
 
 ## Email
 
-New accounts confirm their email before signing in, and can reset a forgotten password.
+New staff get a link to choose their password (3 days). A forgotten password is reset by a link (1 hour).
 In development, without `SMTP_URL`, emails are printed in the terminal: open the link from there.
-In production the app does not start without `SMTP_URL` and `MAIL_FROM`, because nobody could
-confirm a new account. Set them from any email service, or set
+In production the app does not start without `SMTP_URL` and `MAIL_FROM`, because new staff
+could not choose a password. Set them from any email service, or set
 `REQUIRE_EMAIL_VERIFICATION=false` to skip confirmation.
 
 ## Records that belong to a user
 
-Copy `api/src/orders/`: take the owner from the signed-in user (never from the request),
+Orders have no owner: customers order without an account. For something that does belong to a signed-in user, take the owner from the signed-in user (never from the request),
 filter every read and change by owner, and use `$transaction` when several rows must
 be saved together. The staff screen is `web/src/staff/Orders.tsx`.
 

@@ -48,7 +48,8 @@ export class AuthGuard implements CanActivate {
       where: { id },
       select: { id: true, email: true, role: true, tokenVersion: true, disabled: true, totpEnabled: true },
     });
-    if (!user || user.disabled || user.tokenVersion !== v) throw new UnauthorizedException();
+    if (!user || user.disabled || user.role === 'CUSTOMER' || user.tokenVersion !== v)
+      throw new UnauthorizedException();
     // Activity keeps the session alive, but never past one day after sign-in
     const now = Math.floor(Date.now() / 1000);
     const left = (start ?? iat) + maxSessionSeconds - now;
@@ -62,8 +63,8 @@ export class AuthGuard implements CanActivate {
         .cookie('token', token, { ...cookie, maxAge: left * 1000 });
     }
 
-    // Admins and staff without two-factor login count as customers, except on /api/v1/auth where they turn it on
-    const needsTwoFactor = staffNeed2fa() && user.role !== 'CUSTOMER' && !user.totpEnabled;
+    // Admins and staff without two-factor login have no access, except on /api/v1/auth where they turn it on
+    const needsTwoFactor = staffNeed2fa() && !user.totpEnabled;
     const limited = needsTwoFactor && !req.path.startsWith('/api/v1/auth/');
     const role: Role = limited ? 'CUSTOMER' : user.role;
     const current: CurrentUser = { id: user.id, email: user.email, role, twoFactor: user.totpEnabled, needsTwoFactor };

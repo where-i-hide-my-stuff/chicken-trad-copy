@@ -1,4 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { hash } from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
+import { AuthService } from '../auth/auth.service';
 import { lockAdmins, requireAnAdmin } from '../common/admins';
 import { audit } from '../common/audit';
 import type { Page } from '../common/page';
@@ -12,7 +15,10 @@ const fields = { id: true, email: true, role: true, disabled: true, emailVerifie
 export class UsersService {
   private log = new Logger('Users');
 
-  constructor(private db: PrismaService) {}
+  constructor(
+    private db: PrismaService,
+    private auth: AuthService,
+  ) {}
 
   async list({ page, limit }: Page) {
     const rows = await this.db.user.findMany({
@@ -22,6 +28,21 @@ export class UsersService {
       take: limit + 1,
     });
     return { items: rows.slice(0, limit), hasMore: rows.length > limit };
+  }
+
+  // The only way to a new account. It starts as staff, and works after the person opens the link and chooses a password
+  async add(adminId: number, typed: string) {
+    const email = typed.toLowerCase();
+    this.auth.refuseReserved(email);
+    const password = await hash(randomBytes(32).toString('hex'), 12);
+    const user = await this.db.$transaction(async (tx) => {
+      const added = await tx.user.create({ data: { email, password, role: 'STAFF' }, select: fields });
+      await audit(tx, 'user.added', adminId, added.id);
+      return added;
+    });
+    await this.auth.invite(user);
+    this.log.log(`user=${user.id} added by admin=${adminId}`);
+    return user;
   }
 
   // Newest first

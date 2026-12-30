@@ -30,7 +30,6 @@ export function Footer() {
         ))}
         <nav aria-label="روابط آخر الصفحة">
           <Link href="/menu">المنيو</Link>
-          {import.meta.env.MODE !== 'static' && <Link href="/account">حسابي</Link>}
           <Link href="/contact">فروعنا</Link>
           <Link href="/about">من نحن</Link>
           <a href={instagram} target="_blank" rel="noreferrer">

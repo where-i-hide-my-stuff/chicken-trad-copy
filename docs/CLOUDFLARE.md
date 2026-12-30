@@ -3,13 +3,16 @@
 ## Test version (free, used now)
 
 Like the Oriental Patisserie site: only the pages and the menu file `api/starter-menu/menu.json`. No server, database,
-accounts, staff screens or online orders. The cart adds up, and the customer sends the order by WhatsApp to `testWhatsapp` in
-`web/src/brand.ts`. **That number is temporary: put the restaurant's number before customers use the site.**
+accounts, staff screens or online orders. The cart adds up, the customer chooses delivery or pickup, and sends the order by WhatsApp to
+`testWhatsapp` in `web/src/brand.ts`. The site saves no order and no address. **That number is temporary: put the restaurant's number before customers use the site.**
 
 The Worker is called `chicken-trad-copy`, so it never replaces the site of the original repository.
 
-Cloudflare: import this repository, build command `npm run build`, deploy command `npx wrangler deploy`. No settings.
-Every push to `main` updates it. It is hidden from Google (`noindex` in `web/vite.config.ts`).
+Cloudflare: import this repository, build command `npm run build:cloudflare`, deploy command `npx wrangler deploy`. No settings.
+This build command tests the website first. If a test fails, the build stops and the old site stays. With `npm run build` nothing
+is tested. The other checks (server, secrets, risky code) run on GitHub, and Cloudflare does not wait for them.
+Every push to `main` updates it.
+After the first publishing, put its address in `siteAddress` in `web/src/brand.ts`, or a shared link shows no picture. It is hidden from Google (`noindex` in `web/vite.config.ts`).
 
 ## Full version (later)
 

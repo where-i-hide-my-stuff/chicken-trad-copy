@@ -28,6 +28,7 @@ const actions: Record<string, string> = {
   'shop.settings': 'غيّر الدوام أو الدولار أو الواتساب',
   'contact.deleted': 'محى رسالة',
   'account.deleted': 'محى حسابه',
+  'user.added': 'ضاف موظف',
   login: 'فات على حسابه',
   'login.failed': 'محاولة دخول غلط',
   'password.changed': 'غيّر كلمة السر',
@@ -49,7 +50,7 @@ export function AuditLog() {
         {items.map((entry) => (
           <li key={entry.id}>
             <span>{time(entry.createdAt)}</span>
-            <bdi>{entry.actorEmail ?? `حساب ${entry.actorId}`}</bdi>
+            <bdi>{entry.actorEmail ?? (entry.actorId ? `حساب ${entry.actorId}` : 'الزبون')}</bdi>
             <span>
               {actions[entry.action] ?? <bdi>{entry.action}</bdi>} (رقم {entry.targetId})
             </span>

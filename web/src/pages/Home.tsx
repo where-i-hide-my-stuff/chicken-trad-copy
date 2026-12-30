@@ -1,7 +1,6 @@
 import { branches, brand } from '../brand';
 import { home } from '../content';
 import { categories, categoryKeys, opening, sections } from '../menu';
-import { money } from '../money';
 import { Link, useHeading } from '../router';
 import { useStore } from '../store';
 import { Board } from '../ui/Board';
@@ -50,59 +49,6 @@ export function Home() {
         </div>
       </section>
 
-      <section className="day">
-        <div className="wrap how">
-          <h2>{home.how}</h2>
-          <ol className="skewer">
-            {(import.meta.env.MODE === 'static' ? home.callSteps : home.steps).map(([title, text]) => (
-              <li key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="day">
-        <div className="wrap doubts">
-          <h2>{home.doubts}</h2>
-          <dl>
-            <div>
-              <dt>بتوصّلوا لعندي؟</dt>
-              <dd>
-                {shop?.areas.length ? (
-                  <>منوصّل على: {shop.areas.map((area) => area.name).join('، ')}. </>
-                ) : (
-                  <>منوصّل عالعباسية وجوارها. </>
-                )}
-                مش متأكد؟ دق عالفرع واسأل.
-              </dd>
-            </div>
-            <div>
-              <dt>قدّيش التوصيل؟</dt>
-              <dd>
-                {shop?.areas.length ? (
-                  <Fees />
-                ) : import.meta.env.MODE === 'static' ? (
-                  'منقلك الأجرة عالواتساب.'
-                ) : (
-                  'بتبين الأجرة قبل ما تبعت الطلب.'
-                )}{' '}
-                الاستلام من الفرع بلا أجرة.
-              </dd>
-            </div>
-            <div>
-              <dt>كيف بدفع؟</dt>
-              <dd>
-                كاش أو Whish، لما يوصلك الأكل أو تستلمه.
-                {shop?.usdRate && <> فيك تدفع بالدولار، على سعر {shop.usdRate.toLocaleString('en')} ل.ل.</>}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
       <section className="day" aria-labelledby="doors">
         <div className="wrap">
           <h2 id="doors">{home.branches}</h2>
@@ -145,13 +91,6 @@ function Kinds() {
       </ul>
     </nav>
   );
-}
-
-function Fees() {
-  const fees = useStore().shop!.areas.map((area) => area.feeCents);
-  const [low, high] = [Math.min(...fees), Math.max(...fees)];
-  if (high === 0) return <>بلا أجرة.</>;
-  return <>{low === high ? money(low) : `من ${money(low)} لـ ${money(high)}، حسب المنطقة`}. </>;
 }
 
 /** The two branches, each as a door with the numbers to call */

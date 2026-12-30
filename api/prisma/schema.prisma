@@ -9,6 +9,7 @@ datasource db {
 enum Role {
   ADMIN
   STAFF
+  // No access: old customer accounts, and people who left the staff
   CUSTOMER
 }
 
@@ -103,6 +104,7 @@ model User {
 }
 
 enum TokenType {
+  // Not used anymore
   VERIFY_EMAIL
   RESET_PASSWORD
   CHANGE_EMAIL
@@ -130,12 +132,14 @@ enum OrderStatus {
 
 model Order {
   id               Int           @id @default(autoincrement())
-  userId           Int
-  user             User          @relation(fields: [userId], references: [id])
+  // Only old orders have an owner. Customers order without an account
+  userId           Int?
+  user             User?         @relation(fields: [userId], references: [id])
   status           OrderStatus   @default(NEW)
   totalCents       BigInt
-  // Sent by the client, so a repeated request cannot create a second order
-  requestId        String?
+  // Random, made by the client. A repeated request cannot create a second order,
+  // and only who has it can see or cancel the order. Never write it in a log or an address
+  requestId        String?       @unique
   paymentMethod    PaymentMethod @default(CASH)
   paymentReference String?
   customerName     String?
@@ -155,7 +159,6 @@ model Order {
   createdAt        DateTime      @default(now())
   lines            OrderLine[]
 
-  @@unique([userId, requestId])
   @@index([userId])
 }
 

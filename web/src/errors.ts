@@ -6,8 +6,8 @@ const known: Record<string, string> = {
   'Incorrect email or password': 'الإيميل أو كلمة السر غلط.',
   'Password is incorrect': 'كلمة السر غلط.',
   'Current password is incorrect': 'كلمة السر الحالية غلط.',
-  'Wrong password. Use "Forgot password" to set a new one.': 'كلمة السر غلط. اكبس «نسيت كلمة السر» لتعمل وحدة جديدة.',
-  'Confirm your email first. We sent you a new link.': 'أكّد إيميلك أول. بعتنالك رابط جديد.',
+  'Confirm your email first. Use "Forgot password" to get a link.':
+    'أكّد إيميلك أول. اكبس «نسيت كلمة السر» ليوصلك رابط.',
   'Enter a new 6-digit code from your authenticator app': 'اكتب رمز جديد من 6 أرقام من تطبيق التوثيق.',
   'Enter a 6-digit code or a backup code': 'اكتب رمز من 6 أرقام أو رمز احتياطي.',
   'Wrong code': 'الرمز غلط.',
@@ -22,7 +22,7 @@ const known: Record<string, string> = {
   'The order total is too large': 'المجموع أكبر من يلي منقدر نستلمه.',
   'Only a new order can be cancelled': 'الطلب ما عاد فيه ينلغى من هون. دقلنا.',
   'The order cannot be changed to this status': 'حالة الطلب تغيّرت من قبل حدا تاني.',
-  'This request id was already used for a different order': 'هالطلب انبعت قبل. شوفه بـ«طلباتي».',
+  'This request id was already used for a different order': 'هالطلب انبعت قبل. افتح «طلبي».',
   'Item was changed or deleted. Reload and try again.': 'حدا غيرك عدّل هالصنف. حمّلنا آخر نسخة، عدّل من جديد.',
   'You have open orders. Cancel them or wait for delivery first.':
     'عندك طلب مفتوح. الغيه أو استلمه قبل ما تمحي الحساب.',
@@ -35,7 +35,7 @@ const known: Record<string, string> = {
   'The picture is larger than 2 MB': 'الصورة أكبر من 2 ميغا.',
   'The price is too high': 'السعر عالي كتير.',
   'Opening and closing time are the same': 'وقت الفتح والتسكير نفس الشي.',
-  'Already exists': 'هالاسم موجود قبل.',
+  'Already exists': 'هيدا موجود قبل.',
   'Not found': 'ما لقيناه. يمكن انمحى.',
   'Enter a valid phone number': 'رقم التلفون مش مكتوب صح. متلاً: 70 123 456',
   Unauthorized: 'لازم تفوت على حسابك أول.',

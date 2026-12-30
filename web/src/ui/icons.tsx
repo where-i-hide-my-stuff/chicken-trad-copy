@@ -30,7 +30,6 @@ export const Phone = icon(
 );
 export const Chat = icon('M4 20l1.300-4A8 8 0 1 1 8.500 19L4 20Z');
 export const House = icon('M4 11 12 4l8 7v9h-5v-6H9v6H4Z');
-export const Person = icon('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 21a7.500 7.500 0 0 1 15 0');
 export const Search = icon('M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.500 15.500l5 5');
 export const Cutlery = icon('M5 3v5a2.500 2.500 0 0 0 5 0V3M7.500 3v18M17 21v-7h-2.500V7c0-2.500 1-4 2.500-4Z');
 

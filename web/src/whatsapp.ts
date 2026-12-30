@@ -1,4 +1,4 @@
-import { branches, brand } from './brand';
+import { branches, brand, type Branch } from './brand';
 import { fullName, type Item, type Order, type Shop } from './menu';
 import { dollars, money } from './money';
 
@@ -29,12 +29,17 @@ export function orderMessage(order: Order) {
   return rows.filter(Boolean).join('\n');
 }
 
-/** For the test version, where the order exists only in this message */
-export function cartMessage(lines: { item: Item; quantity: number }[], subtotal: number) {
+export type Where = { fulfilment: Order['fulfilment'] | null; branch: Branch | null; address: string };
+
+/** For the test version, where the order exists only in this message. Its prices can be old, so the restaurant confirms */
+export function cartMessage(lines: { item: Item; quantity: number }[], subtotal: number, where: Where) {
+  const pickup = where.fulfilment === 'PICKUP' && where.branch;
   return [
     `مرحبا ${brand.name}، بدي أطلب:`,
     ...lines.map(({ item, quantity }) => `${quantity} × ${fullName(item)}: ${money(item.priceCents! * quantity)}`),
-    `المجموع بلا توصيل: ${money(subtotal)}`,
+    pickup ? `استلام من فرع ${branches[pickup].name}` : `دليفري، العنوان: ${where.address.trim().replace(/\s+/g, ' ')}`,
+    `${pickup ? 'المجموع' : 'المجموع بلا توصيل'}: ${money(subtotal)}`,
+    'ناطر تأكيدكم للسعر النهائي.',
   ].join('\n');
 }
 

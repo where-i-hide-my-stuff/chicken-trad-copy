@@ -115,6 +115,13 @@ export class OrderInput {
   note?: string;
 }
 
+// The random id that the customer's browser made for the order. In the body, so it stays out of addresses and logs
+export class OrderKey {
+  @IsUUID()
+  @ApiProperty()
+  requestId: string;
+}
+
 export class OrderStatusInput {
   @IsIn([OrderStatus.PAID, OrderStatus.DELIVERED, OrderStatus.CANCELLED])
   @ApiProperty({ enum: [OrderStatus.PAID, OrderStatus.DELIVERED, OrderStatus.CANCELLED] })

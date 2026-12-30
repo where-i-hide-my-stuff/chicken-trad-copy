@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { isStaff } from '../api';
 import { branches, brand } from '../brand';
+import { useColor } from '../color';
+import { useMyOrder } from '../myOrder';
 import { Link, usePath } from '../router';
 import { useStore } from '../store';
 import { Bag, Cross, Lines, Phone } from './icons';
@@ -10,6 +12,8 @@ export function Header() {
   const path = usePath();
   const { count, user } = useStore();
   const [open, setOpen] = useState(false);
+  const myOrder = useMyOrder();
+  const [color, changeColor] = useColor();
   const calm = path === '/checkout';
 
   useEffect(() => {
@@ -24,7 +28,7 @@ export function Header() {
 
   const pages = [
     ['/menu', 'المنيو'],
-    ...(import.meta.env.MODE !== 'static' ? [['/account', user ? 'حسابي وطلباتي' : 'حسابي']] : []),
+    ...(myOrder ? [['/order', 'طلبي']] : []),
     ['/contact', 'فروعنا'],
     ...(isStaff(user) ? [['/staff', 'الإدارة']] : []),
   ];
@@ -53,6 +57,10 @@ export function Header() {
               <Bag />
               السلة{count > 0 && <b key={count}>{count}</b>}
             </Link>
+            <button type="button" className="paint" onClick={changeColor}>
+              <i />
+              <span className="sr">{color === 'red' ? 'خلّي الموقع أصفر' : 'رجّع الموقع أحمر'}</span>
+            </button>
             <button
               type="button"
               className="burger"

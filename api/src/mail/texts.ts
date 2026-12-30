@@ -17,12 +17,11 @@ export const money = (cents: number) =>
 type Mail = [subject: string, text: string];
 
 const en = {
-  verify: (link: string): Mail => [
-    'Confirm your email',
-    `Open this link to activate your account (works for 24 hours):\n${link}`,
+  invite: (link: string): Mail => [
+    'You were added to the staff',
+    `Choose your password (the link works for 3 days):\n${link}`,
   ],
   reset: (link: string): Mail => ['Reset your password', `Set a new password (the link works for 1 hour):\n${link}`],
-  haveAccount: (): Mail => ['You already have an account', 'Sign in, or use "Forgot password" if you need to.'],
   addressTaken: (): Mail => ['You already have an account', 'Someone tried to use this address for another account.'],
   newEmail: (link: string): Mail => [
     'Confirm your new email',
@@ -31,10 +30,6 @@ const en = {
   emailChanging: (): Mail => [
     'Your email is being changed',
     'Someone asked to move your account to another address. If it was not you, change your password now.',
-  ],
-  orderReceived: (id: number, total: string): Mail => [
-    `We received your order #${id}`,
-    `Thank you. Your order #${id} is ${total}. You can follow it under "My orders" on the site.`,
   ],
   newOrder: (id: number, total: string, site: string): Mail => [
     `New order #${id}`,
@@ -47,18 +42,13 @@ const en = {
 };
 
 const ar: typeof en = {
-  verify: (link) => ['أكّد بريدك الإلكتروني', `افتح هذا الرابط لتفعيل حسابك (صالح لمدة 24 ساعة):\n${link}`],
+  invite: (link) => ['انضممت إلى فريق العمل', `اختر كلمة المرور (الرابط صالح لمدة 3 أيام):\n${link}`],
   reset: (link) => ['إعادة تعيين كلمة المرور', `اختر كلمة مرور جديدة (الرابط صالح لمدة ساعة):\n${link}`],
-  haveAccount: () => ['لديك حساب بالفعل', 'سجّل الدخول، أو استخدم «نسيت كلمة المرور» عند الحاجة.'],
   addressTaken: () => ['لديك حساب بالفعل', 'حاول شخص ما استخدام هذا العنوان لحساب آخر.'],
   newEmail: (link) => ['أكّد بريدك الجديد', `افتح هذا الرابط لإتمام التغيير (صالح لمدة ساعة):\n${link}`],
   emailChanging: () => [
     'يجري تغيير بريدك الإلكتروني',
     'طلب شخص ما نقل حسابك إلى عنوان آخر. إن لم تكن أنت، غيّر كلمة المرور الآن.',
-  ],
-  orderReceived: (id, total) => [
-    `استلمنا طلبك رقم ${id}`,
-    `شكرًا لك. قيمة طلبك رقم ${id} هي ${total}. يمكنك متابعته من «طلباتي» على الموقع.`,
   ],
   newOrder: (id, total, site) => [`طلب جديد رقم ${id}`, `هناك طلب جديد بقيمة ${total}.\n${site}/staff`],
   contact: (name, email, message) => ['رسالة جديدة من الموقع', `من: ${name} <${email}>\n\n${message}`],

@@ -1,7 +1,7 @@
 import { money } from '../money';
 import { Link, usePath } from '../router';
 import { useStore } from '../store';
-import { Bag, Cutlery, House, Person, Phone } from './icons';
+import { Bag, Cutlery, House, Phone } from './icons';
 
 /** The bar under the thumb on phones. With food in the cart, it shows how much and the total */
 export function Dock() {
@@ -35,17 +35,10 @@ export function Dock() {
           </>
         )}
       </Link>
-      {import.meta.env.MODE !== 'static' ? (
-        <Link href="/account">
-          <Person />
-          حسابي
-        </Link>
-      ) : (
-        <Link href="/contact">
-          <Phone />
-          فروعنا
-        </Link>
-      )}
+      <Link href="/contact">
+        <Phone />
+        فروعنا
+      </Link>
     </nav>
   );
 }

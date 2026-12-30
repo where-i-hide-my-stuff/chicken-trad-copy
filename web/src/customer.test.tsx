@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { changes, customer, inCart, item, json, open, order, press, serve, shop, type } from './testing';
+import { admin, changes, inCart, item, json, open, order, press, serve, shop, type } from './testing';
 
 beforeEach(() => vi.stubGlobal('scrollTo', () => {}));
 afterEach(() => {
@@ -82,14 +82,18 @@ async function fillOrder() {
 }
 
 test('a delivery is sent with the promised total, and the order page opens', async () => {
-  const sent = serve({ 'GET auth/me': customer, 'POST orders': order, 'GET orders/7': order });
+  const sent = serve({ 'POST orders': order, 'POST orders/mine': order });
   inCart(line);
   open('/checkout');
   await fillOrder();
   expect(total()).toBe('950,000 ل.ل');
   press('ابعت الطلب');
   expect(await screen.findByRole('heading', { name: 'وصل طلبك!' })).toBeTruthy();
-  expect(changes(sent)).toMatchObject([
+  // The key that opens the order is the one that was sent, and it is not in the address
+  const [{ body: first }, { body: second }] = changes(sent);
+  expect(second).toEqual({ requestId: first!.requestId });
+  expect(location.href).not.toMatch(String(first!.requestId));
+  expect(changes(sent).slice(0, 1)).toMatchObject([
     {
       route: 'POST orders',
       body: {
@@ -108,7 +112,7 @@ test('a delivery is sent with the promised total, and the order page opens', asy
 });
 
 test('mistakes are shown at their field, and nothing is sent', async () => {
-  const sent = serve({ 'GET auth/me': customer });
+  const sent = serve();
   inCart(line);
   open('/checkout');
   await fillOrder();
@@ -122,7 +126,7 @@ test('mistakes are shown at their field, and nothing is sent', async () => {
 });
 
 test('after a lost answer the same order keeps its id, a changed one gets a new id', async () => {
-  const sent = serve({ 'GET auth/me': customer, 'POST orders': () => Promise.reject(new TypeError('offline')) });
+  const sent = serve({ 'POST orders': () => Promise.reject(new TypeError('offline')) });
   inCart(line);
   open('/checkout');
   await fillOrder();
@@ -143,7 +147,7 @@ test('after a lost answer the same order keeps its id, a changed one gets a new 
 });
 
 test('a closed restaurant takes no orders, and keeps the cart', async () => {
-  serve({ 'GET auth/me': customer, 'GET shop': { ...shop, open: false } });
+  serve({ 'GET shop': { ...shop, open: false } });
   inCart(line);
   open('/checkout');
   expect(await screen.findByText(/مسكّرين هلّق/)).toBeTruthy();
@@ -151,38 +155,39 @@ test('a closed restaurant takes no orders, and keeps the cart', async () => {
 });
 
 test('dollars are offered only with a rate, and show both totals', async () => {
-  serve({ 'GET auth/me': customer, 'GET shop': { ...shop, usdRate: 90_000 } });
+  serve({ 'GET shop': { ...shop, usdRate: 90_000 } });
   inCart(line);
   open('/checkout');
   fireEvent.click(await screen.findByRole('radio', { name: /دولار/ }));
   expect(screen.getByText('$10.00')).toBeTruthy();
 });
 
-test('details of the last order are filled in for customers, never for staff', async () => {
-  const last = { 'GET orders?limit=1': { items: [order], hasMore: false } };
-  serve({ 'GET auth/me': customer, ...last });
+test('no page for customers speaks of an account', async () => {
+  serve();
   inCart(line);
-  open('/checkout');
-  await vi.waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('الاسم').value).toBe('Anna'));
-  cleanup();
-  const sent = serve({ 'GET auth/me': { ...customer, role: 'STAFF' }, ...last });
-  open('/checkout');
-  expect((await screen.findByLabelText<HTMLInputElement>('الاسم')).value).toBe('');
-  expect(sent.some(({ route }) => route === 'GET orders?limit=1')).toBe(false);
+  for (const path of ['/', '/menu', '/cart', '/checkout', '/contact']) {
+    open(path);
+    await vi.waitFor(() => expect(document.querySelector('[aria-busy]')).toBeNull());
+    expect(document.body.textContent).not.toMatch(/حسابي|اعمل حساب|كلمة السر/);
+    // The owner of the site does not want these sections
+    expect(screen.queryByRole('heading', { name: /كيف (ب)?تطلب|قبل ما تطلب/ })).toBeNull();
+    expect(document.querySelector('a[href^="/staff"], a[href^="/account"]')).toBeNull();
+    cleanup();
+  }
 });
 
-test('signing in inside the checkout keeps the cart, and a code is asked only when needed', async () => {
+test('the staff sign in at their own address, and a code is asked only when needed', async () => {
   let step = 0;
-  serve({
-    'GET auth/me': () => (step > 1 ? json(customer) : json({ message: 'Unauthorized' }, 401)),
+  const sent = serve({
+    'GET auth/me': () => (step > 1 ? json(admin) : json({ message: 'Unauthorized' }, 401)),
     'POST auth/login': () =>
       ++step === 1
         ? json({ message: 'Enter a new 6-digit code from your authenticator app' }, 401)
-        : json({ email: customer.email }),
+        : json({ email: admin.email }),
   });
-  inCart(line);
-  open('/checkout');
-  await screen.findByRole('heading', { name: 'فوت على حسابك' });
+  open('/staff');
+  await screen.findByRole('heading', { name: 'دخول الموظفين' });
+  expect(screen.queryByText(/اعمل حساب|حساب جديد/)).toBeNull();
   expect(screen.queryByLabelText('رمز التحقق')).toBeNull();
   type('الإيميل', 'a@example.com');
   type('كلمة السر', 'password12345');
@@ -190,27 +195,58 @@ test('signing in inside the checkout keeps the cart, and a code is asked only wh
   await screen.findByLabelText('رمز التحقق');
   type('رمز التحقق', '123456');
   press('فوت');
-  expect(await screen.findByRole('radio', { name: /دليفري/ })).toBeTruthy();
-  expect(total()).toBe('900,000 ل.ل');
+  expect(await screen.findByRole('link', { name: 'المنيو', current: false })).toBeTruthy();
+  await screen.findByRole('navigation', { name: 'الإدارة' });
+  expect(changes(sent)[1].body).toEqual({ email: 'a@example.com', password: 'password12345', code: '123456' });
+});
+
+test('the color button makes the site yellow, and the browser remembers it', async () => {
+  const { paint } = await import('./color');
+  paint();
+  serve();
+  open('/');
+  expect(document.documentElement.dataset.color).toBe('red');
+  press('خلّي الموقع أصفر');
+  expect(document.documentElement.dataset.color).toBe('yellow');
+  cleanup();
+  document.documentElement.dataset.color = '';
+  paint();
+  expect(document.documentElement.dataset.color).toBe('yellow');
+  open('/');
+  press('رجّع الموقع أحمر');
+  expect(document.documentElement.dataset.color).toBe('red');
 });
 
 test('the order goes to WhatsApp of the right branch, and cancelling asks first', async () => {
   const sent = serve({
-    'GET auth/me': customer,
-    'GET orders/7': order,
+    'POST orders/mine': order,
     'GET shop': { ...shop, whatsappMaarakeh: '96170000001', whatsappAbbasiyeh: '96170000002' },
-    'POST orders/7/cancel': { ...order, status: 'CANCELLED' },
+    'POST orders/mine/cancel': { ...order, status: 'CANCELLED' },
   });
-  open('/account/orders/7?new');
+  localStorage.setItem('my-order', 'the-key');
+  open('/order?new');
   const link = await screen.findByRole<HTMLAnchorElement>('link', { name: /ابعت الطلب عالواتساب/ });
   const url = new URL(link.href);
   expect(url.pathname).toBe('/96170000002');
   expect(url.searchParams.get('text')).toMatch(/رقم 7[\s\S]*1 × فروج: 900,000[\s\S]*950,000/);
   press('الغي الطلب');
-  expect(changes(sent)).toEqual([]);
+  expect(changes(sent).map(({ route }) => route)).toEqual(['POST orders/mine']);
   press('إي، الغيه');
   expect(await screen.findByText('التغى الطلب.')).toBeTruthy();
   expect(screen.queryByRole('link', { name: /واتساب/ })).toBeNull();
+  expect(changes(sent)[1]).toEqual({ route: 'POST orders/mine/cancel', body: { requestId: 'the-key' } });
+});
+
+test('a browser without an order, or with an old one, says so', async () => {
+  const sent = serve({ 'POST orders/mine': () => json({ message: 'Not Found' }, 404) });
+  open('/order');
+  expect(await screen.findByText(/ما في طلب من هالمتصفح/)).toBeTruthy();
+  expect(changes(sent)).toEqual([]);
+  cleanup();
+  localStorage.setItem('my-order', 'too-old');
+  open('/order');
+  expect(await screen.findByText(/ما في طلب من هالمتصفح/)).toBeTruthy();
+  expect(localStorage.getItem('my-order')).toBeNull();
 });
 
 test('a contact message is sent once and confirmed', async () => {
@@ -228,30 +264,28 @@ test('a contact message is sent once and confirmed', async () => {
   expect(changes(sent)).toEqual([{ route: 'POST contact', body: { name, email, message, website: '' } }]);
 });
 
-test('an email link confirms the account and leads back to the waiting cart', async () => {
-  const sent = serve({ 'POST auth/verify': { ok: true } });
-  inCart(line);
-  open('/#verify=abc-123');
-  await screen.findByRole('heading', { name: 'أكّد إيميلك' });
-  type('كلمة السر', 'password12345');
-  await screen.findByRole('link', { name: /السلة\s*1/ });
-  press('أكّد');
-  expect(await screen.findByText('تأكّد الإيميل. فوت هلّق.')).toBeTruthy();
-  expect(location.pathname + location.hash).toBe('/checkout');
-  expect(changes(sent)[0].body).toEqual({ token: 'abc-123', password: 'password12345' });
+test('an email link sets a password and leads to the staff page', async () => {
+  const sent = serve({ 'POST auth/reset': { ok: true } });
+  open('/#reset=abc-123');
+  await screen.findByRole('heading', { name: 'كلمة سر جديدة' });
+  type('كلمة السر الجديدة', 'password12345');
+  press('احفظ');
+  expect(await screen.findByText('تغيّرت كلمة السر. فوت فيها.')).toBeTruthy();
+  expect(location.pathname + location.hash).toBe('/staff');
+  expect(changes(sent)[0].body).toEqual({ token: 'abc-123', newPassword: 'password12345' });
 });
 
 test('a failed sign out keeps you signed in and says so', async () => {
-  serve({ 'GET auth/me': customer, 'POST auth/logout': () => Promise.reject(new TypeError('offline')) });
-  open('/account');
+  serve({ 'GET auth/me': admin, 'POST auth/logout': () => Promise.reject(new TypeError('offline')) });
+  open('/staff/account');
   fireEvent.click(await screen.findByRole('button', { name: /اطلع من الحساب/ }));
   expect(await screen.findByText(/بعدك فايت على حسابك/)).toBeTruthy();
   expect(screen.getByRole('button', { name: /اطلع من الحساب/ })).toBeTruthy();
 });
 
 test('two-factor login can be turned off', async () => {
-  const sent = serve({ 'GET auth/me': { ...customer, twoFactor: true }, 'POST auth/2fa/disable': { ok: true } });
-  open('/account');
+  const sent = serve({ 'GET auth/me': { ...admin, twoFactor: true }, 'POST auth/2fa/disable': { ok: true } });
+  open('/staff/account');
   const form = (await screen.findByRole('button', { name: 'طفّي' })).closest('form')!;
   fireEvent.change(form.querySelector('[name=password]')!, { target: { value: 'secret-1' } });
   fireEvent.change(form.querySelector('[name=code]')!, { target: { value: '123456' } });

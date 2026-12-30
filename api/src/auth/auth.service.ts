@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma, TokenType } from '@prisma/client';
+import { TokenType } from '@prisma/client';
 import { compare, hash } from 'bcryptjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { audit } from '../common/audit';
@@ -26,39 +26,10 @@ export class AuthService {
     private account: AccountService,
   ) {}
 
-  // Answers the same whether or not the email is taken, so nobody can find out who has an account
-  async register(email: string, password: string) {
-    const address = email.toLowerCase();
-    this.refuseReserved(address);
-    const passwordHash = await hash(password, 12);
-    try {
-      const user = await this.db.user.create({ data: { email: address, password: passwordHash } });
-      this.log.log(`register user=${user.id}`);
-      if (this.mail.verificationRequired) await this.sendVerification(user);
-    } catch (e: unknown) {
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
-      const user = await this.db.user.findUniqueOrThrow({ where: { email: address } });
-      if (!user.emailVerified && this.mail.verificationRequired) await this.sendVerification(user);
-      else this.mail.send(address, ...texts().haveAccount());
-    }
-  }
-
-  // The password is asked again, so a link cannot activate an account that someone else created
-  async verifyEmail(token: string, password: string) {
-    const tokenHash = sha256(token);
-    const found = await this.db.authToken.findFirst({
-      where: { tokenHash, type: 'VERIFY_EMAIL', expiresAt: { gt: new Date() } },
-      include: { user: true },
-    });
-    if (!found) throw badLink();
-    if (!(await compare(password, found.user.password))) {
-      throw new BadRequestException('Wrong password. Use "Forgot password" to set a new one.');
-    }
-    await this.db.$transaction([
-      this.db.user.update({ where: { id: found.userId }, data: { emailVerified: true } }),
-      this.db.authToken.deleteMany({ where: { userId: found.userId, type: 'VERIFY_EMAIL' } }),
-    ]);
-    this.log.log(`email verified user=${found.userId}`);
+  // A new person of the staff chooses the password through this link, so nobody else ever knows it
+  async invite(user: { id: number; email: string }) {
+    const link = await this.createLink(user.id, 'RESET_PASSWORD', 'reset', 72);
+    this.mail.send(user.email, ...texts().invite(link));
   }
 
   // Not awaited: the response time must not reveal whether the account exists
@@ -68,7 +39,7 @@ export class AuthService {
 
   private async sendReset(email: string) {
     const user = await this.db.user.findUnique({ where: { email: email.toLowerCase() } });
-    if (!user || user.disabled) return;
+    if (!user || user.disabled || user.role === 'CUSTOMER') return;
     const link = await this.createLink(user.id, 'RESET_PASSWORD', 'reset', 1);
     this.mail.send(user.email, ...texts().reset(link));
   }
@@ -97,7 +68,7 @@ export class AuthService {
   }
 
   // Addresses of erased accounts must stay free
-  private refuseReserved(email: string) {
+  refuseReserved(email: string) {
     if (email.endsWith('@deleted.invalid')) throw new BadRequestException('This email cannot be used');
   }
 
@@ -138,11 +109,6 @@ export class AuthService {
     });
   }
 
-  private async sendVerification(user: { id: number; email: string }) {
-    const link = await this.createLink(user.id, 'VERIFY_EMAIL', 'verify', 24);
-    this.mail.send(user.email, ...texts().verify(link));
-  }
-
   private async createLink(userId: number, type: TokenType, name: string, hours: number, newEmail?: string) {
     const token = randomBytes(32).toString('base64url');
     // Only the newest link of each kind works
@@ -172,15 +138,15 @@ export class AuthService {
     const sent = Buffer.from(typeof device === 'string' ? device : '');
     const known = !!mark && sent.length === mark.length && timingSafeEqual(sent, mark);
     const paused = !known && !!user?.lockedUntil && user.lockedUntil > new Date();
-    if (!user || !ok || user.disabled || paused) {
+    // So does an account without a role: only the staff sign in
+    if (!user || !ok || user.disabled || paused || user.role === 'CUSTOMER') {
       if (user && !ok && !paused) await this.failed(user.id);
       if (user) await audit(this.db, 'login.failed', user.id);
       this.log.warn(`login failed user=${user?.id ?? 'unknown'}`);
       throw new UnauthorizedException('Incorrect email or password');
     }
     if (!user.emailVerified && this.mail.verificationRequired) {
-      await this.sendVerification(user);
-      throw new ForbiddenException('Confirm your email first. We sent you a new link.');
+      throw new ForbiddenException('Confirm your email first. Use "Forgot password" to get a link.');
     }
     if (user.totpEnabled && !(await this.account.useCode(user, code))) {
       if (code) {

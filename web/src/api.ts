@@ -2,9 +2,10 @@ import { arabic, offline } from './errors';
 
 export type User = {
   email: string;
+  // CUSTOMER: no access. The server does not let them sign in
   role: 'ADMIN' | 'STAFF' | 'CUSTOMER';
   twoFactor: boolean;
-  // An admin who must turn on two-factor login first. Until then the server treats them as a customer
+  // Somebody of the staff who must turn on two-factor login first. Until then the server gives them no access
   needsTwoFactor: boolean;
 };
 export const isStaff = (user: User | null) => !!user && user.role !== 'CUSTOMER' && !user.needsTwoFactor;

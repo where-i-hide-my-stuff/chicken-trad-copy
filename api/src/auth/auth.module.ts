@@ -16,5 +16,6 @@ if (secret.length < 32 || secret.startsWith('change-me')) {
   controllers: [AuthController],
   // The guard protects every route in the app, not only the ones in this folder
   providers: [AuthService, AccountService, { provide: APP_GUARD, useClass: AuthGuard }],
+  exports: [AuthService],
 })
 export class AuthModule {}

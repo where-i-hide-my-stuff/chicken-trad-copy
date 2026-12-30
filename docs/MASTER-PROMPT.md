@@ -215,7 +215,7 @@ Checked on commit `afc51d7`. React 19, TypeScript, Vite 8; NestJS 11, Express 5,
 
 Leave out any page or section without real content. People can arrive on any page, so each one says where they are and has one clear next step.
 
-- **Home:** offer, items with prices, proof, how it works, answers to the three doubts, final action. The first screen has a headline, one line of support, the opening (part 10) and one main button, and shows part of the next section.
+- **Home:** offer, items with prices, proof, final action. The first screen has a headline, one line of support, the opening (part 10) and one main button, and shows part of the next section. **Never add a "How to order", "How it works", "Before you order" or FAQ section** (in Arabic: «كيف تطلب», «قبل ما تطلب»), on any page. The page itself must make ordering clear.
 - **Items** (named for the business: Menu, Shop, Services): browse and fill the cart without an account. Picture, name, price, add; then a - / + control. "Load more" button. With descriptions, each item also gets its own page and address.
 - **Cart:** lives in the browser as item ids and quantities only. Read the items again when it opens and say if a price changed or an item is gone.
 - **Checkout:** if an account is needed, sign in here, not earlier, and keep the cart through sign-up and email confirmation. The email link may open in another browser where the cart is empty: tell people to come back to this tab. Ask only for what is needed: name, phone, address, optional note, and payment if there is a choice, shown as two large cards. Fill in name, phone and address from their last order. Show the order, delivery cost and full total before the button. If the server does not calculate delivery, say so in words. Then show the order number and what happens next.
@@ -308,7 +308,7 @@ Picture someone with one thumb, half paying attention.
 - **Headline:** what is sold and for whom or where, clear in two seconds. Clear beats clever, and exact beats short. Under it, the main benefit or the hassle removed, then at most three to five short points written the same way.
 - **Benefits:** take each fact and ask "so what?" until the answer matters to the customer. Say what goes wrong without it, too.
 - **Proof** beside each claim: a number, a date, a name, how it is made. Give the reason ("because"). Real reviews are strongest when they mention the doubt the person had first.
-- **Doubts:** answer each where it appears, such as payment beside the button and delivery beside the address.
+- **Doubts:** answer each in a few words where it appears, such as payment beside the button and delivery beside the address. Never in a section of its own.
 - **Buttons** say what happens ("Place order", then "Order placed"), never "Submit", "Next" or "Learn more".
 - **Easy to scan:** subheadings that tell the story alone, digits for numbers, short lists, and captions under important photos, because people read those first.
 - About 12 words a sentence, at most four sentences a paragraph. Simple words, active voice, more "you" than "we". Words you can see, smell or touch instead of "nice" and "good". Then cut 20 to 50%.

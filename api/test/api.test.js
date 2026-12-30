@@ -42,28 +42,64 @@ const call = (path, { body, cookie, headers, method } = {}) =>
   });
 
 test('bad input and foreign origins are refused', async () => {
-  assert.equal((await call('auth/register', { body: { email: 'x', password: '1' } })).status, 400);
-  assert.equal((await call('auth/register', { body: { email, password, role: 'ADMIN' } })).status, 400);
-  const res = await call('auth/register', { body: { email, password }, headers: { Origin: 'https://evil.example' } });
+  assert.equal((await call('auth/login', { body: { email: 'x', password: '1' } })).status, 400);
+  assert.equal((await call('auth/login', { body: { email, password, role: 'ADMIN' } })).status, 400);
+  const res = await call('auth/login', { body: { email, password }, headers: { Origin: 'https://evil.example' } });
   assert.equal(res.status, 403);
 });
 
-test('register, login, roles, logout', async () => {
+test('nobody can make an account: the admin adds staff, who choose their own password', async () => {
+  for (const path of ['auth/register', 'auth/verify'])
+    assert.equal((await call(path, { body: { email, password } })).status, 404, path);
+  assert.equal((await call('users', { body: { email } })).status, 401);
+  const admin = await makeUser('adder', 'ADMIN');
+  const staff = await makeUser('added', 'STAFF');
+  assert.equal((await call('users', { cookie: staff.cookie, body: { email } })).status, 403);
+  const add = (body) => call('users', { cookie: admin.cookie, body });
+  for (const bad of [{ email: 'x' }, { email, role: 'ADMIN' }, { email: 'x@deleted.invalid' }])
+    assert.equal((await add(bad)).status, 400, JSON.stringify(bad));
+  const made = await add({ email: email.toUpperCase() });
+  assert.equal(made.status, 201);
+  const user = await made.json();
+  assert.deepEqual([user.email, user.role, user.password], [email, 'STAFF', undefined]);
+  assert.equal((await add({ email })).status, 409);
+  assert.equal(await db().auditLog.count({ where: { action: 'user.added', actorId: admin.id, targetId: user.id } }), 1);
+  // No password works before the link is used
+  assert.equal((await login(email, password)).status, 401);
+  assert.equal(mails.findLast((mail) => mail.to === email).subject, 'You were added to the staff');
+  const body = { token: linkToken(email), newPassword: password };
+  assert.equal((await call('auth/reset', { body })).status, 200);
+  assert.equal((await call('auth/reset', { body })).status, 400);
+  assert.equal((await login(email, password)).status, 200);
+});
+
+test('an account without a role cannot sign in, and its session ends', async () => {
+  const old = await makeUser('old', 'CUSTOMER');
+  assert.equal((await call('auth/me', { cookie: old.cookie })).status, 401);
+  const refused = await login(old.email, password);
+  assert.equal(refused.status, 401);
+  // The same words as for a wrong password
+  assert.equal((await refused.json()).message, 'Incorrect email or password');
+  const before = mails.length;
+  assert.equal((await call('auth/forgot', { body: { email: old.email } })).status, 200);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(mails.length, before);
+});
+
+test('login, roles, logout', async () => {
   assert.equal((await call('auth/me')).status, 401);
-  assert.equal((await call('auth/register', { body: { email, password } })).status, 201);
   // Not usable until the email is confirmed
-  assert.equal((await call('auth/login', { body: { email, password } })).status, 403);
-  const token = linkToken(email);
-  assert.equal((await call('auth/verify', { body: { token, password: 'someone-else' } })).status, 400);
-  assert.equal((await call('auth/verify', { body: { token, password } })).status, 200);
-  assert.equal((await call('auth/verify', { body: { token, password } })).status, 400);
-  const login = await call('auth/login', { body: { email, password } });
-  assert.equal(login.status, 200);
-  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const { email } = await makeUser('worker', 'STAFF');
+  await db().user.update({ where: { email }, data: { emailVerified: false } });
+  assert.equal((await login(email, password)).status, 403);
+  await db().user.update({ where: { email }, data: { emailVerified: true } });
+  const signedIn = await login(email, password);
+  assert.equal(signedIn.status, 200);
+  const cookie = signedIn.headers.get('set-cookie').split(';')[0];
   assert.equal((await call('auth/me', { cookie })).status, 200);
   assert.equal((await call('users', { cookie })).status, 403);
 
-  // Items: a customer can read but not create
+  // Items: staff can read but not create
   const item = { name: 'Coffee', priceCents: 250 };
   assert.equal((await call('items', { cookie })).status, 200);
   assert.equal((await call('items', { cookie, body: item })).status, 403);
@@ -101,7 +137,7 @@ const db = () => app.get(require('../dist/database/prisma.service').PrismaServic
 const login = (who, pass) => call('auth/login', { body: { email: who, password: pass } });
 const cookieOf = (res) => res.headers.get('set-cookie').split(';')[0];
 
-// Creates a user directly, so tests stay under the register rate limit
+// Creates a user directly, so tests need no email link
 async function makeUser(name, role) {
   const who = `${name}-${Date.now()}@example.com`;
   const { hash } = require('bcryptjs');
@@ -113,7 +149,7 @@ async function makeUser(name, role) {
 }
 
 test('password change signs out other sessions', async () => {
-  const me = await makeUser('pw', 'CUSTOMER');
+  const me = await makeUser('pw', 'STAFF');
   const change = (currentPassword, newPassword) =>
     call('auth/password', { cookie: me.cookie, body: { currentPassword, newPassword } });
   assert.equal((await change('wrong-password', 'new-password-1')).status, 400);
@@ -144,37 +180,30 @@ test('admin manages roles and disables users', async () => {
   assert.equal((await patch(2147483647, { disabled: true })).status, 404);
 
   assert.equal((await patch(staff.id, { role: 'CUSTOMER' })).status, 200);
+  assert.equal((await call('auth/me', { cookie: staff.cookie })).status, 401);
   assert.equal((await patch(staff.id, { disabled: true })).status, 200);
   assert.equal((await call('auth/me', { cookie: staff.cookie })).status, 401);
   assert.equal((await login(staff.email, password)).status, 401);
-  assert.equal((await patch(staff.id, { disabled: false })).status, 200);
+  assert.equal((await patch(staff.id, { disabled: false, role: 'STAFF' })).status, 200);
   // Sessions from before the account was disabled stay dead
   assert.equal((await call('auth/me', { cookie: staff.cookie })).status, 401);
 });
 
 test('every error has the same shape', async () => {
-  const bad = await (await call('auth/register', { body: { email: 'x', password: '1' } })).json();
+  const bad = await (await call('auth/login', { body: { email: 'x', password: '1' } })).json();
   assert.equal(bad.statusCode, 400);
   assert.equal(bad.code, 'BAD_REQUEST');
   assert.equal(typeof bad.message, 'string');
   assert.ok(bad.errors.length > 0);
   const missing = await (await call('nope')).json();
   assert.equal(missing.code, 'NOT_FOUND');
-  const broken = await fetch(url + 'auth/register', {
+  const broken = await fetch(url + 'auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: '{',
   });
   assert.equal(broken.status, 400);
   assert.equal((await broken.json()).code, 'BAD_REQUEST');
-});
-
-test('registering a taken email looks the same as a new one', async () => {
-  const me = await makeUser('taken', 'CUSTOMER');
-  const again = await call('auth/register', { body: { email: me.email, password: 'another-password' } });
-  assert.equal(again.status, 201);
-  assert.equal(mails.findLast((mail) => mail.to === me.email).subject, 'You already have an account');
-  assert.equal((await login(me.email, password)).status, 200);
 });
 
 // "Forgot password" answers before its email is prepared, so wait for it
@@ -187,7 +216,7 @@ async function mailTo(to, subject) {
 }
 
 test('password reset works once and signs out everywhere', async () => {
-  const me = await makeUser('reset', 'CUSTOMER');
+  const me = await makeUser('reset', 'STAFF');
   const before = mails.length;
   assert.equal((await call('auth/forgot', { body: { email: 'nobody@example.com' } })).status, 200);
   assert.equal(mails.length, before);
@@ -202,7 +231,7 @@ test('password reset works once and signs out everywhere', async () => {
 });
 
 test('expired links are refused', async () => {
-  const me = await makeUser('late', 'CUSTOMER');
+  const me = await makeUser('late', 'STAFF');
   await call('auth/forgot', { body: { email: me.email } });
   await mailTo(me.email, 'Reset your password');
   await db().authToken.updateMany({ where: { userId: me.id }, data: { expiresAt: new Date(0) } });
@@ -227,13 +256,11 @@ async function deliveryTo(total) {
   return { ...delivery, areaId: freeArea.id, expectedTotalCents: total };
 }
 
-test('orders: owners only, server prices, all or nothing', async () => {
-  const anna = await makeUser('anna', 'CUSTOMER');
-  const ben = await makeUser('ben', 'CUSTOMER');
+test('orders: no account needed, only the key opens one, server prices, all or nothing', async () => {
   const staff = await makeUser('clerk', 'STAFF');
   const item = await db().item.create({ data: { name: 'Cake', priceCents: 400 } });
-  const order = async (lines, cookie = anna.cookie, requestId = require('node:crypto').randomUUID()) =>
-    call('orders', { cookie, body: { ...(await deliveryTo(1200)), lines, requestId } });
+  const requestId = require('node:crypto').randomUUID();
+  const order = async (lines) => call('orders', { body: { ...(await deliveryTo(1200)), lines, requestId } });
 
   assert.equal((await order([])).status, 400);
   assert.equal((await order([{ itemId: item.id, quantity: 1, priceCents: 1 }])).status, 400);
@@ -255,61 +282,69 @@ test('orders: owners only, server prices, all or nothing', async () => {
     ).status,
     400,
   );
-  assert.equal(await db().order.count({ where: { userId: anna.id } }), 0);
+  assert.equal(await db().order.count({ where: { requestId } }), 0);
 
   const created = await order([{ itemId: item.id, quantity: 3 }]);
   assert.equal(created.status, 201);
   const { id, totalCents } = await created.json();
   assert.equal(totalCents, 1200);
 
-  assert.equal((await call(`orders/${id}`, { cookie: anna.cookie })).status, 200);
-  assert.equal((await call(`orders/${id}`, { cookie: ben.cookie })).status, 404);
-  assert.equal((await (await call('orders', { cookie: ben.cookie })).json()).items.length, 0);
+  const mine = (key) => call('orders/mine', { body: { requestId: key } });
+  assert.equal((await (await mine(requestId)).json()).id, id);
+  assert.equal((await mine(require('node:crypto').randomUUID())).status, 404);
+  for (const bad of [String(id), '', null, { not: '' }, undefined]) assert.equal((await mine(bad)).status, 400);
+  // The number of an order opens nothing without a staff account
+  assert.equal((await call(`orders/${id}`)).status, 401);
+  assert.equal((await call('orders')).status, 401);
   assert.equal((await call(`orders/${id}`, { cookie: staff.cookie })).status, 200);
 
   const setStatus = (status, cookie = staff.cookie) =>
     call(`orders/${id}`, { method: 'PATCH', cookie, body: { status } });
-  assert.equal((await setStatus('PAID', anna.cookie)).status, 403);
+  assert.equal((await setStatus('PAID', '')).status, 401);
   assert.equal((await setStatus('PAID')).status, 200);
   assert.equal((await setStatus('PAID')).status, 409);
   assert.equal((await setStatus('CANCELLED')).status, 200);
 
   // Deleting the item keeps the old order readable
   await db().item.delete({ where: { id: item.id } });
-  const kept = await (await call(`orders/${id}`, { cookie: anna.cookie })).json();
+  const kept = await (await mine(requestId)).json();
   assert.equal(kept.lines[0].name, 'Cake');
+
+  // After a week the key opens nothing
+  await db().order.update({ where: { id }, data: { createdAt: new Date(Date.now() - 8 * 86_400_000) } });
+  assert.equal((await mine(requestId)).status, 404);
+  assert.equal((await call(`orders/${id}`, { cookie: staff.cookie })).status, 200);
 });
 
 test('a repeated order request creates one order, also when sent at the same moment', async () => {
-  const me = await makeUser('twice', 'CUSTOMER');
   const item = await db().item.create({ data: { name: 'Pie', priceCents: 100 } });
   const requestId = require('node:crypto').randomUUID();
   const base = await deliveryTo(100);
-  const send = (quantity) =>
-    call('orders', { cookie: me.cookie, body: { ...base, requestId, lines: [{ itemId: item.id, quantity }] } });
+  const send = (quantity) => call('orders', { body: { ...base, requestId, lines: [{ itemId: item.id, quantity }] } });
   const ids = await Promise.all([send(1), send(1), send(1)].map(async (res) => (await (await res).json()).id));
   assert.equal(new Set(ids).size, 1);
   assert.equal((await (await send(1)).json()).id, ids[0]);
   assert.equal((await send(2)).status, 409);
-  assert.equal(await db().order.count({ where: { userId: me.id } }), 1);
+  assert.equal(await db().order.count({ where: { requestId } }), 1);
 });
 
-test('customers cancel only their own new orders; large totals work', async () => {
-  const me = await makeUser('cancel', 'CUSTOMER');
-  const other = await makeUser('other', 'CUSTOMER');
+test('customers cancel only their own new order; large totals work', async () => {
   const item = await db().item.create({ data: { name: 'Car', priceCents: 900_000_000_000 } });
   const requestId = require('node:crypto').randomUUID();
   const body = { ...(await deliveryTo(1_800_000_000_000)), requestId, lines: [{ itemId: item.id, quantity: 2 }] };
-  const order = await (await call('orders', { cookie: me.cookie, body })).json();
+  const order = await (await call('orders', { body })).json();
   assert.equal(order.totalCents, 1_800_000_000_000);
-  const cancel = (cookie) => call(`orders/${order.id}/cancel`, { cookie, body: {} });
-  assert.equal((await cancel(other.cookie)).status, 404);
-  assert.equal((await cancel(me.cookie)).status, 200);
-  assert.equal((await cancel(me.cookie)).status, 409);
+  const cancel = (key) => call('orders/mine/cancel', { body: { requestId: key } });
+  assert.equal((await cancel(require('node:crypto').randomUUID())).status, 404);
+  assert.equal((await db().order.findUnique({ where: { id: order.id } })).status, 'NEW');
+  assert.equal((await (await cancel(requestId)).json()).status, 'CANCELLED');
+  assert.equal((await cancel(requestId)).status, 409);
+  const entry = { action: 'order.status=CANCELLED', actorId: 0, targetId: order.id };
+  assert.equal(await db().auditLog.count({ where: entry }), 1);
 });
 
 test('a backup code works once, and two used at the same moment both stay used', async () => {
-  const me = await makeUser('codes', 'CUSTOMER');
+  const me = await makeUser('codes', 'STAFF');
   const sha = (value) => require('node:crypto').createHash('sha256').update(value).digest('hex');
   const account = app.get(require('../dist/auth/account.service').AccountService);
   await db().user.update({ where: { id: me.id }, data: { backupCodes: [sha('aaaaaaaaaa'), sha('bbbbbbbbbb')] } });
@@ -320,7 +355,7 @@ test('a backup code works once, and two used at the same moment both stay used',
 });
 
 test('changing email needs the password and the link sent to the new address', async () => {
-  const me = await makeUser('move', 'CUSTOMER');
+  const me = await makeUser('move', 'STAFF');
   const newEmail = `moved-${Date.now()}@example.com`;
   const ask = (password_, to = newEmail) =>
     call('auth/email', { cookie: me.cookie, body: { password: password_, newEmail: to } });
@@ -344,14 +379,14 @@ test('changing email needs the password and the link sent to the new address', a
 
 test('a deleted account cannot be enabled again', async () => {
   const admin = await makeUser('keeper', 'ADMIN');
-  const gone = await makeUser('gone', 'CUSTOMER');
+  const gone = await makeUser('gone', 'STAFF');
   assert.equal((await call('auth/delete', { cookie: gone.cookie, body: { password } })).status, 200);
   const res = await call(`users/${gone.id}`, { method: 'PATCH', cookie: admin.cookie, body: { disabled: false } });
   assert.equal(res.status, 400);
 });
 
 test('cleanup removes expired links and old audit entries only', async () => {
-  const me = await makeUser('tidy', 'CUSTOMER');
+  const me = await makeUser('tidy', 'STAFF');
   const old = new Date(Date.now() - 400 * 86_400_000);
   await db().auditLog.create({ data: { action: 'old', actorId: me.id, targetId: me.id, createdAt: old } });
   await db().auditLog.create({ data: { action: 'new', actorId: me.id, targetId: me.id } });
@@ -410,6 +445,10 @@ test('rate limits: login, and every other route', async () => {
   }
   assert.deepEqual(statuses, [401, 401, 401, 401, 401, 429]);
   let last;
+  // Invented orders
+  const orders = [];
+  for (let i = 0; i < 11; i++) orders.push((await call('orders', { body: {}, headers: from('10.9.0.3') })).status);
+  assert.deepEqual([orders[9], orders[10]], [400, 429]);
   for (let i = 0; i < 101; i++) last = (await call('items', { headers: from('10.9.0.2') })).status;
   assert.equal(last, 429);
   assert.equal((await call('health', { headers: from('10.9.0.2') })).status, 200);
@@ -426,8 +465,8 @@ test('two-factor login, data export, account deletion and audit log', async () =
   const db = app.get(require('../dist/database/prisma.service').PrismaService);
   const { totp } = require('../dist/auth/totp');
   const address = `z${email}`;
-  await call('auth/register', { body: { email: address, password } });
-  await db.user.update({ where: { email: address }, data: { emailVerified: true } });
+  const hashed = await require('bcryptjs').hash(password, 4);
+  await db.user.create({ data: { email: address, password: hashed, role: 'STAFF', emailVerified: true } });
   const signIn = (code) => call('auth/login', { body: { email: address, password, code } });
   const cookie = (await signIn()).headers.get('set-cookie').split(';')[0];
 
@@ -500,8 +539,8 @@ test('item changes are audited', async () => {
 test('secrets are encrypted, admins need 2FA, and wrong passwords pause the account', async () => {
   const db = app.get(require('../dist/database/prisma.service').PrismaService);
   const address = `h${email}`;
-  await call('auth/register', { body: { email: address, password } });
-  await db.user.update({ where: { email: address }, data: { emailVerified: true, role: 'ADMIN' } });
+  const hashed = await require('bcryptjs').hash(password, 4);
+  await db.user.create({ data: { email: address, password: hashed, role: 'ADMIN', emailVerified: true } });
   const signIn = (pass) => call('auth/login', { body: { email: address, password: pass } });
   const cookie = (await signIn(password)).headers.get('set-cookie').split(';')[0];
 
@@ -530,7 +569,7 @@ test('a paused account still lets its owner in from a known browser', async () =
   const email = `owner-${Date.now()}@example.com`;
   const password = 'correct-horse-battery';
   const { hash } = require('bcryptjs');
-  await db().user.create({ data: { email, password: await hash(password, 4), emailVerified: true } });
+  await db().user.create({ data: { email, password: await hash(password, 4), role: 'STAFF', emailVerified: true } });
   const first = await call('auth/login', { body: { email, password } });
   const device = first.headers
     .getSetCookie()
@@ -616,14 +655,14 @@ test('the site can see the two-factor state, turn it off, and gets readable erro
   assert.deepEqual((await refused.json()).errors, ['The password is too long']);
 });
 
-test('orders keep delivery details, email both sides, and forget the person when the account is deleted', async () => {
-  const me = await makeUser('buyer', 'CUSTOMER');
+test('orders keep delivery details, email the shop, and old ones forget the person when the account is deleted', async () => {
+  const me = await makeUser('buyer', 'STAFF');
   const item = await db().item.create({ data: { name: 'Tea', priceCents: 150 } });
   const base = await deliveryTo(300);
   const order = (extra, headers) => {
     const requestId = require('node:crypto').randomUUID();
     const body = { ...base, requestId, lines: [{ itemId: item.id, quantity: 2 }], ...extra };
-    return call('orders', { cookie: me.cookie, body, headers });
+    return call('orders', { body, headers });
   };
   for (const bad of [{ phone: 'call me' }, { address: '  ' }, { note: 'a\u0000b' }, { paymentMethod: 'CARD' }])
     assert.equal((await order(bad)).status, 400, JSON.stringify(bad));
@@ -631,7 +670,7 @@ test('orders keep delivery details, email both sides, and forget the person when
 
   process.env.PAYMENT_TRANSFER_INSTRUCTIONS = 'Send to 00 000 000';
   process.env.ORDER_EMAIL = 'shop@example.com';
-  const info = await (await call('orders/payment-info', { cookie: me.cookie })).json();
+  const info = await (await call('orders/payment-info')).json();
   assert.equal(info.transferInstructions, 'Send to 00 000 000');
   const extra = { paymentMethod: 'TRANSFER', paymentReference: 'T-1', note: ' Ring twice ' };
   const sent = await order(extra, { 'Accept-Language': 'ar' });
@@ -641,13 +680,13 @@ test('orders keep delivery details, email both sides, and forget the person when
   const saved = await sent.json();
   assert.equal(saved.note, 'Ring twice');
   assert.equal(saved.paymentReference, 'T-1');
-  // The customer's email is in their language, the shop's is not
-  assert.match(mails.findLast((mail) => mail.to === me.email).text, /شكرًا.*3 ل\.ل/);
+  // The customer writes in Arabic, the email to the shop has its own language
   assert.equal(mails.findLast((mail) => mail.to === 'shop@example.com').subject, `New order #${saved.id}`);
 
-  // An open order blocks deletion
+  // An order from the time of customer accounts has an owner. While it is open, it blocks deletion
+  await db().order.update({ where: { id: saved.id }, data: { userId: me.id } });
   assert.equal((await call('auth/delete', { cookie: me.cookie, body: { password } })).status, 400);
-  assert.ok((await call(`orders/${saved.id}/cancel`, { cookie: me.cookie, body: {} })).ok);
+  assert.ok((await call('orders/mine/cancel', { body: { requestId: saved.requestId } })).ok);
   assert.equal((await call('auth/delete', { cookie: me.cookie, body: { password } })).status, 200);
   const left = await db().order.findUnique({ where: { id: saved.id } });
   assert.deepEqual(
@@ -670,11 +709,11 @@ test('contact messages: anyone sends, staff read, robots are ignored', async () 
   assert.equal((await call('contact', { body: { ...note, email: 'nope' } })).status, 400);
 
   assert.equal((await call('contact')).status, 401);
-  assert.equal((await call('contact', { cookie: customer.cookie })).status, 403);
+  assert.equal((await call('contact', { cookie: customer.cookie })).status, 401);
   const { items } = await (await call('contact', { cookie: staff.cookie })).json();
   assert.deepEqual([items[0].name, items[0].message], ['Ben', note.message]);
   const remove = (cookie) => call(`contact/${items[0].id}`, { method: 'DELETE', cookie });
-  assert.equal((await remove(customer.cookie)).status, 403);
+  assert.equal((await remove(customer.cookie)).status, 401);
   assert.equal((await remove(staff.cookie)).status, 200);
   assert.equal((await remove(staff.cookie)).status, 404);
   // Only the delete that worked is in the audit log
@@ -699,7 +738,7 @@ test('item pictures: admin only, real pictures only, up to 2 MB', async () => {
   const full = png(2 * 1024 * 1024);
 
   assert.equal((await call(path, { cookie: customer.cookie })).status, 404);
-  assert.equal((await put(png(100), customer.cookie)).status, 403);
+  assert.equal((await put(png(100), customer.cookie)).status, 401);
   assert.equal((await put(Buffer.from('<svg onload="alert(1)">'))).status, 400);
   assert.equal((await put(png(2 * 1024 * 1024 + 1))).status, 400);
   assert.equal((await put(png(100), staff.cookie, 'items/2147483647/image')).status, 404);
@@ -720,7 +759,7 @@ test('item pictures: admin only, real pictures only, up to 2 MB', async () => {
   const large = await call('contact', { body: { name: 'x'.repeat(200_000) } });
   assert.equal(large.status, 413);
 
-  assert.equal((await call(path, { method: 'DELETE', cookie: customer.cookie })).status, 403);
+  assert.equal((await call(path, { method: 'DELETE', cookie: customer.cookie })).status, 401);
   assert.equal((await call(path, { method: 'DELETE', cookie: staff.cookie })).status, 200);
   assert.equal((await call(path, { cookie: customer.cookie })).status, 404);
   assert.ok((await db().auditLog.count({ where: { actorId: staff.id, action: { startsWith: 'item.image' } } })) >= 2);
@@ -750,21 +789,19 @@ test('visitors see items and pictures without signing in, and nothing more', asy
   assert.equal((await call(`${path}/image`, { method: 'PUT', body: { data } })).status, 401);
   assert.equal((await call(`${path}/image`, { method: 'DELETE' })).status, 401);
   assert.equal((await call('orders')).status, 401);
-  assert.equal((await call('orders/payment-info')).status, 401);
 });
 
 test('delivered: cash goes straight there, a transfer is paid first, and it is final', async () => {
   const staff = await makeUser('courier', 'STAFF');
-  const buyer = await makeUser('buyer', 'CUSTOMER');
-  const { id: userId } = await db().user.findUniqueOrThrow({ where: { email: buyer.email } });
-  const make = (paymentMethod) => db().order.create({ data: { userId, totalCents: 100, paymentMethod } });
+  const old = await makeUser('buyer', 'CUSTOMER');
+  const make = (paymentMethod, userId) => db().order.create({ data: { userId, totalCents: 100, paymentMethod } });
   const move = async (order, status, cookie = staff.cookie) =>
     (await call(`orders/${order.id}`, { cookie, body: { status }, method: 'PATCH' })).status;
 
   // Whish is paid at the door too
   for (const method of ['CASH', 'WHISH']) {
     const door = await make(method);
-    assert.equal(await move(door, 'DELIVERED', buyer.cookie), 403);
+    assert.equal(await move(door, 'DELIVERED', old.cookie), 401);
     assert.equal(await move(door, 'DELIVERED'), 200);
     for (const status of ['PAID', 'CANCELLED', 'DELIVERED']) assert.equal(await move(door, status), 409, status);
   }
@@ -772,23 +809,26 @@ test('delivered: cash goes straight there, a transfer is paid first, and it is f
   const transfer = await make('TRANSFER');
   assert.equal(await move(transfer, 'DELIVERED'), 409);
   assert.equal(await move(transfer, 'PAID'), 200);
-  // The waiting list: paid ones still need a driver, delivered ones are done. Still only their own for customers
-  const waiting = async (cookie) => (await (await call('orders?show=open&limit=100', { cookie })).json()).items;
-  assert.deepEqual(
-    (await waiting(buyer.cookie)).map((order) => order.id),
-    [transfer.id],
-  );
-  assert.ok((await waiting(staff.cookie)).every((order) => ['NEW', 'PAID'].includes(order.status)));
+  // The waiting list: paid ones still need a driver, delivered ones are done
+  const waiting = async () => (await (await call('orders?show=open&limit=100', { cookie: staff.cookie })).json()).items;
+  assert.ok((await waiting()).some((order) => order.id === transfer.id));
+  assert.ok((await waiting()).every((order) => ['NEW', 'PAID'].includes(order.status)));
   assert.equal((await call('orders?show=all', { cookie: staff.cookie })).status, 400);
-  // Paid but not delivered is still open
-  const erase = () => call('auth/delete', { cookie: buyer.cookie, body: { password } });
-  assert.equal((await erase()).status, 400);
   assert.equal(await move(transfer, 'DELIVERED'), 200);
+  assert.ok(!(await waiting()).some((order) => order.id === transfer.id));
+
+  // An old order with an owner: paid but not delivered still blocks deleting the account
+  const owner = await makeUser('owner-of-order', 'STAFF');
+  const theirs = await make('TRANSFER', owner.id);
+  const erase = () => call('auth/delete', { cookie: owner.cookie, body: { password } });
+  assert.equal(await move(theirs, 'PAID'), 200);
+  assert.equal((await erase()).status, 400);
+  assert.equal(await move(theirs, 'DELIVERED'), 200);
   assert.equal((await erase()).status, 200);
 });
 
 test('deleting an account removes its contact messages only', async () => {
-  const me = await makeUser('writer', 'CUSTOMER');
+  const me = await makeUser('writer', 'STAFF');
   const other = `other-${me.email}`;
   const write = (address) =>
     db().contactMessage.create({ data: { name: 'N', email: address, message: 'Hello there' } });
@@ -842,12 +882,12 @@ test('menu: hidden items stay hidden, items without a price cannot be ordered, o
   };
   assert.deepEqual(await all('items'), [noPrice.id, meal.id]);
   assert.deepEqual(await all('items/all', admin.cookie), [hidden.id, noPrice.id, meal.id]);
-  assert.equal((await call('items/all', { cookie: buyer.cookie })).status, 403);
+  assert.equal((await call('items/all', { cookie: buyer.cookie })).status, 401);
 
   const base = await deliveryTo(500);
   const order = (itemId) => {
     const requestId = require('node:crypto').randomUUID();
-    return call('orders', { cookie: buyer.cookie, body: { ...base, requestId, lines: [{ itemId, quantity: 1 }] } });
+    return call('orders', { body: { ...base, requestId, lines: [{ itemId, quantity: 1 }] } });
   };
   assert.equal((await order(hidden.id)).status, 400);
   assert.equal((await order(noPrice.id)).status, 400);
@@ -858,12 +898,11 @@ test('menu: hidden items stay hidden, items without a price cannot be ordered, o
 test('orders: delivery fee, pickup, dollars, opening hours and a price that changed', async () => {
   const admin = await makeUser('owner', 'ADMIN');
   const staff = await makeUser('phone', 'STAFF');
-  const buyer = await makeUser('guest', 'CUSTOMER');
   const base = await deliveryTo(0);
   const item = await db().item.create({ data: { name: 'Mix', priceCents: 190_000_000 } });
   const send = (extra, requestId = require('node:crypto').randomUUID()) => {
     const body = { ...base, requestId, lines: [{ itemId: item.id, quantity: 1 }], ...extra };
-    return call('orders', { cookie: buyer.cookie, body });
+    return call('orders', { body });
   };
 
   // Areas and settings: admin only, checked, in the audit log
@@ -887,7 +926,7 @@ test('orders: delivery fee, pickup, dollars, opening hours and a price that chan
   const order = await sent.json();
   assert.deepEqual([order.totalCents, order.deliveryFeeCents, order.areaName], [total, area.feeCents, area.name]);
   await call(`shop/areas/${near.id}`, { method: 'PATCH', cookie: admin.cookie, body: { ...area, feeCents: 1 } });
-  const kept = await (await call(`orders/${order.id}`, { cookie: buyer.cookie })).json();
+  const kept = await (await call(`orders/${order.id}`, { cookie: staff.cookie })).json();
   assert.equal(kept.deliveryFeeCents, area.feeCents);
   // The fee is lower now: an order with the old total is refused, not saved with another price
   assert.equal((await send({ areaId: near.id, expectedTotalCents: total })).status, 409);
@@ -951,9 +990,18 @@ test('page tags: escaped names, 404 for missing pages, no hidden items in the si
   // Exactly the one script that we wrote ourselves
   assert.equal(menu.match(/<script/g).length, 1);
   assert.equal(menu.match(/<\/script/g).length, 1);
-  for (const path of ['/nothing', '/menu/', '/menu/0', '/menu/abc', '/menu/99999999999', '/constructor', '/__proto__'])
+  for (const path of [
+    '/nothing',
+    '/menu/',
+    '/menu/0',
+    '/menu/abc',
+    '/menu/99999999999',
+    '/constructor',
+    '/__proto__',
+    '/account',
+  ])
     assert.equal((await pages.page(path)).status, 404, path);
-  for (const path of ['/checkout', '/account', '/account/orders/7', '/staff', '/staff/menu']) {
+  for (const path of ['/checkout', '/order', '/staff', '/staff/menu', '/staff/account']) {
     const { status, head } = await pages.page(path);
     assert.equal(status, 200);
     assert.match(head, /noindex/);
@@ -968,38 +1016,39 @@ test('page tags: escaped names, 404 for missing pages, no hidden items in the si
 
 test('passwords that are easy to guess are refused, old ones still sign in', async () => {
   const address = `easy-${email}`;
-  for (const easy of ['password', 'Password123', 'P@ssw0rd!', '12345678', 'aaaaaaaa', 'qwertyuiop']) {
-    const res = await call('auth/register', { body: { email: address, password: easy } });
+  const user = await db().user.create({ data: { email: address, password: 'x', role: 'STAFF', emailVerified: true } });
+  await call('auth/forgot', { body: { email: address } });
+  while (!mails.some((mail) => mail.to === address)) await new Promise((resolve) => setTimeout(resolve, 20));
+  const token = linkToken(address);
+  for (const easy of ['password', 'Password123', 'P@ssw0rd!', '12345678', 'aaaaaaaa', 'qwertyuiop', 'letmein123']) {
+    const res = await call('auth/reset', { body: { token, newPassword: easy } });
     assert.equal(res.status, 400, easy);
     assert.match((await res.json()).errors.join(), /easy to guess/);
   }
-  assert.equal(await db().user.count({ where: { email: address } }), 0);
+  assert.equal((await db().user.findUnique({ where: { id: user.id } })).password, 'x');
 
   // An account from before this rule can sign in, but cannot choose another easy password
   const old = await require('bcryptjs').hash('password', 4);
-  const user = await db().user.create({ data: { email: address, password: old, emailVerified: true } });
+  await db().user.update({ where: { id: user.id }, data: { password: old } });
   const login = await call('auth/login', { body: { email: address, password: 'password' } });
   assert.equal(login.status, 200);
   const cookie = login.headers.get('set-cookie').split(';')[0];
   const change = { currentPassword: 'password', newPassword: 'welcome2026' };
   assert.equal((await call('auth/password', { cookie, body: change })).status, 400);
-  await call('auth/forgot', { body: { email: address } });
-  while (!mails.some((mail) => mail.to === address)) await new Promise((resolve) => setTimeout(resolve, 20));
-  const token = linkToken(address);
-  assert.equal((await call('auth/reset', { body: { token, newPassword: 'letmein123' } })).status, 400);
   await db().authToken.deleteMany({ where: { userId: user.id } });
 });
 
-test('staff need two-factor login too, and are customers until then', async () => {
+test('staff need two-factor login too, and see nothing until then', async () => {
   const address = `staff2fa-${email}`;
-  await call('auth/register', { body: { email: address, password } });
-  await db().user.update({ where: { email: address }, data: { emailVerified: true, role: 'STAFF' } });
+  const hashed = await require('bcryptjs').hash(password, 4);
+  await db().user.create({ data: { email: address, password: hashed, role: 'STAFF', emailVerified: true } });
   const login = await call('auth/login', { body: { email: address, password } });
   const cookie = login.headers.get('set-cookie').split(';')[0];
   process.env.REQUIRE_ADMIN_2FA = 'true';
   try {
     assert.equal((await (await call('auth/me', { cookie })).json()).needsTwoFactor, true);
-    assert.equal((await call('contact', { cookie })).status, 403);
+    for (const path of ['contact', 'orders', 'orders/1'])
+      assert.equal((await call(path, { cookie })).status, 403, path);
     await db().user.update({ where: { email: address }, data: { totpEnabled: true } });
     assert.equal((await call('contact', { cookie })).status, 200);
   } finally {
@@ -1008,9 +1057,8 @@ test('staff need two-factor login too, and are customers until then', async () =
 });
 
 test('the database itself refuses impossible prices, fees and quantities', async () => {
-  const { id: userId } = await makeUser('numbers', 'CUSTOMER');
   const order = (data, line) =>
-    db().order.create({ data: { userId, totalCents: 1, ...data, lines: { create: [{ name: 'x', ...line }] } } });
+    db().order.create({ data: { totalCents: 1, ...data, lines: { create: [{ name: 'x', ...line }] } } });
   const good = { priceCents: 1, quantity: 1 };
   await assert.rejects(db().item.create({ data: { name: 'x', priceCents: -1 } }), /Item_priceCents_check/);
   await assert.rejects(order({ totalCents: -1 }, good), /Order_totalCents_check/);

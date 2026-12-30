@@ -12,11 +12,13 @@ export class CrashScreen extends Component<{ children: ReactNode }, { crashed: b
     if (!this.state.crashed) return this.props.children;
     return (
       <main role="alert" className="wrap text">
-        <h1>صار في غلط</h1>
-        <p>الصفحة وقفت. حمّلها مرة تانية، والسلة بتضل محفوظة.</p>
-        <button className="button" onClick={() => location.reload()}>
-          حمّل الصفحة
-        </button>
+        <div>
+          <h1>صار في غلط</h1>
+          <p>الصفحة وقفت. حمّلها مرة تانية، والسلة بتضل محفوظة.</p>
+          <button className="button" onClick={() => location.reload()}>
+            حمّل الصفحة
+          </button>
+        </div>
       </main>
     );
   }

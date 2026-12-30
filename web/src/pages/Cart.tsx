@@ -1,4 +1,3 @@
-import { testWhatsapp } from '../brand';
 import { fullName } from '../menu';
 import { amount, money } from '../money';
 import { go, Link, useHeading } from '../router';
@@ -6,7 +5,7 @@ import { useStore } from '../store';
 import { Cell } from '../ui/Cell';
 import { OpenNow } from '../ui/OpenNow';
 import { Rooster } from '../ui/Rooster';
-import { cartMessage, whatsappLink } from '../whatsapp';
+import { SendOrder } from '../ui/SendOrder';
 
 export function Cart() {
   const heading = useHeading('السلة');
@@ -66,7 +65,7 @@ export function Cart() {
               </p>
               <OpenNow />
               {import.meta.env.MODE === 'static' ? (
-                <Send />
+                <SendOrder />
               ) : (
                 <button
                   type="button"
@@ -87,23 +86,5 @@ export function Cart() {
         </section>
       </div>
     </div>
-  );
-}
-
-/** The test version saves no orders: WhatsApp opens with the order written, and the customer presses send there */
-function Send() {
-  const { lines, subtotal } = useStore();
-  return (
-    <>
-      <a
-        className="button wide"
-        href={whatsappLink(testWhatsapp, cartMessage(lines, subtotal))}
-        target="_blank"
-        rel="noreferrer"
-      >
-        ابعت الطلب عالواتساب
-      </a>
-      <p className="hint">بيفتح واتساب والطلب مكتوب. اكبس إرسال هونيك ليوصلنا.</p>
-    </>
   );
 }

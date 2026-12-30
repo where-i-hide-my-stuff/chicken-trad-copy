@@ -25,7 +25,7 @@ const legal: Record<string, string> = {
   '/cookies': 'الكوكيز',
 };
 // They work, but they are for one person, so search engines leave them out
-const personal: Record<string, string> = { '/cart': 'السلة', '/checkout': 'إتمام الطلب', '/account': 'حسابي' };
+const personal: Record<string, string> = { '/cart': 'السلة', '/checkout': 'إتمام الطلب', '/order': 'طلبي' };
 
 const phones = { maarakeh: ['+96170937613', '+9613038454'], abbasiyeh: ['+96181606280', '+96176455846'] };
 const instagram = 'https://www.instagram.com/chicken_trad/';
@@ -95,7 +95,6 @@ export class PagesService implements Pages {
       return { status: 200, head: this.public(path, `${legal[path]} | ${name}`, text) };
     }
     if (Object.hasOwn(personal, path)) return { status: 200, head: this.private(`${personal[path]} | ${name}`) };
-    if (/^\/account\/orders\/[1-9]\d{0,9}$/.test(path)) return { status: 200, head: this.private(`طلبي | ${name}`) };
     if (/^\/staff(\/[a-z]+)?$/.test(path)) return { status: 200, head: this.private(`الإدارة | ${name}`) };
     const id = path.match(/^\/menu\/([1-9]\d{0,9})$/)?.[1];
     if (!id) return missing;

@@ -6,22 +6,21 @@ import { Result } from '../ui/Result';
 import { useSend } from '../useSend';
 import { Password } from './Settings';
 
-type Type = 'verify' | 'reset' | 'email';
+type Type = 'reset' | 'email';
 
 const pages = {
-  verify: { path: 'auth/verify', title: 'أكّد إيميلك', button: 'أكّد', done: 'تأكّد الإيميل. فوت هلّق.' },
   reset: { path: 'auth/reset', title: 'كلمة سر جديدة', button: 'احفظ', done: 'تغيّرت كلمة السر. فوت فيها.' },
   email: { path: 'auth/email/confirm', title: 'أكّد إيميلك الجديد', button: 'أكّد', done: 'تغيّر الإيميل. فوت فيه.' },
 };
 
-// Links sent by email look like /#verify=... or /#reset=...
-export const emailLink = () => location.hash.match(/^#(verify|reset|email)=([\w-]+)$/);
+// Links sent by email look like /#reset=... or /#email=...
+export const emailLink = () => location.hash.match(/^#(reset|email)=([\w-]+)$/);
 
 /** The page opened from an email */
 export function EmailLink({ type, token }: { type: Type; token: string }) {
   const { path, title, button, done } = pages[type];
   const heading = useHeading(title);
-  const { count, setNotice, setUser } = useStore();
+  const { setNotice, setUser } = useStore();
   const { busy, error, send } = useSend();
   const reset = type === 'reset';
 
@@ -33,8 +32,7 @@ export function EmailLink({ type, token }: { type: Type; token: string }) {
       await api(path, 'POST', reset ? { token, newPassword: password } : { token, password });
       setUser(null);
       setNotice(done);
-      // Back to the order they were busy with
-      go(count > 0 ? '/checkout' : '/account', true);
+      go('/staff', true);
     });
   }
 
@@ -48,7 +46,7 @@ export function EmailLink({ type, token }: { type: Type; token: string }) {
           <button className="button wide" disabled={busy}>
             {button}
           </button>
-          <button type="button" className="link" onClick={() => go('/account', true)}>
+          <button type="button" className="link" onClick={() => go('/staff', true)}>
             رجاع
           </button>
         </form>

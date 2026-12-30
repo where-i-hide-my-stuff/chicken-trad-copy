@@ -31,13 +31,6 @@ class Credentials {
   code?: string;
 }
 
-// Only for new passwords: people who already have an easy one can still sign in and change it
-class Registration extends Credentials {
-  @NotEasy()
-  @ApiProperty()
-  declare password: string;
-}
-
 class PasswordOnly {
   @IsString()
   @NotTooLong()
@@ -78,7 +71,7 @@ class EmailOnly {
   email: string;
 }
 
-class Verify {
+class EmailConfirm {
   @IsString()
   @MaxLength(100)
   @ApiProperty()
@@ -119,14 +112,6 @@ export class AuthController {
   ) {}
 
   @Public()
-  @Post('register')
-  @perMinute(10)
-  async register(@Body() { email, password }: Registration) {
-    await this.auth.register(email, password);
-    return { ok: true };
-  }
-
-  @Public()
   @Post('login')
   @HttpCode(200)
   @perMinute(5)
@@ -139,15 +124,6 @@ export class AuthController {
     res.cookie('token', token, { ...cookie, maxAge: 86_400_000 });
     res.cookie('device', device, { ...cookie, maxAge: 90 * 86_400_000 });
     return user;
-  }
-
-  @Public()
-  @Post('verify')
-  @HttpCode(200)
-  @perMinute(5)
-  async verify(@Body() { token, password }: Verify) {
-    await this.auth.verifyEmail(token, password);
-    return { ok: true };
   }
 
   @Public()
@@ -180,7 +156,7 @@ export class AuthController {
   @Post('email/confirm')
   @HttpCode(200)
   @perMinute(5)
-  async confirmEmail(@Body() { token, password }: Verify) {
+  async confirmEmail(@Body() { token, password }: EmailConfirm) {
     await this.auth.confirmEmailChange(token, password);
     return { ok: true };
   }

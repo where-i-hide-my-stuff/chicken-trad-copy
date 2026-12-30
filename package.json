@@ -10,6 +10,7 @@
     "dev": "concurrently \"npm run dev -w api\" \"npm run dev -w web\"",
     "build": "npm run build -w api && npm run build -w web",
     "build:static": "npm run build:static -w web",
+    "build:cloudflare": "npm test -w web && npm run build:static",
     "db:up": "docker compose up -d",
     "db:backup": "node scripts/backup.js",
     "db:restore": "node scripts/restore.js",

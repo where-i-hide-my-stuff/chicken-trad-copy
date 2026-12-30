@@ -1,5 +1,5 @@
 // One whole order in a real browser: a customer orders, the restaurant delivers.
-// Only for a test copy on this computer: it adds an account, a delivery area and an order.
+// Only for a test copy on this computer: it adds a delivery area and an order.
 // Needs Playwright, which is not part of the project: npm install --no-save playwright@1
 //   ADMIN_EMAIL=... ADMIN_PASSWORD=... node scripts/browser-test.mjs
 // CHANNEL=msedge uses the Edge of this computer. SHOTS=folder also saves pictures. WIDTH=1440 and SCHEME=dark change the screen.
@@ -78,16 +78,7 @@ try {
   await look(page, 'cart');
   await button(page, 'كمّل: دليفري أو استلام').click();
 
-  // No account yet: made on the way, and the cart waits
-  await button(page, 'حساب جديد').click();
-  const email = `test-${Date.now()}@example.com`;
-  await page.getByLabel('الإيميل', { exact: true }).fill(email);
-  await page.getByLabel('كلمة السر', { exact: true }).fill('test-password-123');
-  await look(page, 'register');
-  await button(page, 'اعمل حساب').click();
-  await page.getByRole('heading', { name: 'فوت على حسابك' }).waitFor();
-  await button(page, 'فوت').click();
-
+  // No account: straight to the details
   // Sent too early: it says what is missing and sends nothing
   await button(page, 'ابعت الطلب').click();
   await page.getByText('في خانة ناقصة').waitFor();
@@ -107,7 +98,7 @@ try {
   await page.getByRole('heading', { name: 'وصل طلبك!' }).waitFor();
   assert.equal(await page.locator('.ticket .total strong').innerText(), promised, 'the order costs what was promised');
   await look(page, 'order');
-  const id = page.url().match(/orders\/(\d+)/)[1];
+  const id = (await page.locator('.ticket h2').innerText()).match(/\d+/)[0];
 
   // The restaurant sees it and delivers it
   await staff.getByRole('link', { name: 'الطلبات' }).click();
@@ -119,15 +110,26 @@ try {
   await staff.getByText(`طلب ${id}: تسلّم.`).waitFor();
 
   // And the customer sees that
-  await page.goto('/account');
+  await page.goto('/order');
   await page.getByText('تسلّم', { exact: true }).waitFor();
-  await look(page, 'account');
+  await look(page, 'my-order');
+  // The other color fits too, and stays
+  await button(page, 'خلّي الموقع أصفر').click();
+  await page.goto('/');
+  await button(page, 'رجّع الموقع أحمر').waitFor();
+  await look(page, 'yellow-home');
+  await page.goto('/menu');
+  await add.first().click();
+  await look(page, 'yellow-menu');
+  await page.goto('/checkout');
+  await look(page, 'yellow-checkout');
 
   for (const [path, name] of [
     ['/staff/menu', 'staff-menu'],
     ['/staff/messages', 'messages'],
     ['/staff/users', 'users'],
     ['/staff/log', 'log'],
+    ['/staff/account', 'staff-account'],
   ]) {
     await staff.goto(path);
     await look(staff, name);

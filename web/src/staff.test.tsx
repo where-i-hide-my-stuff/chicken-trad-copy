@@ -21,7 +21,10 @@ test('customers and admins without two-factor login see no staff screens', async
   cleanup();
   serve({ 'GET auth/me': { ...admin, needsTwoFactor: true } });
   open('/staff');
-  expect(await screen.findByRole('link', { name: 'تشغّل التحقق بخطوتين' })).toBeTruthy();
+  fireEvent.click(await screen.findByRole('link', { name: 'تشغّل التحقق بخطوتين' }));
+  // The one page that opens for them, to turn it on
+  expect(await screen.findByRole('heading', { name: 'الإعدادات' })).toBeTruthy();
+  expect(screen.queryByRole('navigation', { name: 'الإدارة' })).toBeNull();
   expect(sent.some(({ route }) => route.includes('orders'))).toBe(false);
 });
 
@@ -86,6 +89,16 @@ test('deleting a message and changing an account ask first', async () => {
   press('وقّف الحساب');
   press('إي، وقّفه');
   await vi.waitFor(() => expect(changes(sent)[1]).toEqual({ route: 'PATCH users/2', body: { disabled: true } }));
+});
+
+test('the admin adds somebody to the staff by email', async () => {
+  const sent = serve({ ...me, 'GET users?page=1': list(), 'POST users': { id: 3 } });
+  open('/staff/users');
+  await screen.findByLabelText('إيميل الموظف');
+  type('إيميل الموظف', 'new@example.com');
+  press('ابعتله رابط');
+  expect(await screen.findByText(/بعتنا رابط لـnew@example.com/)).toBeTruthy();
+  expect(changes(sent)).toEqual([{ route: 'POST users', body: { email: 'new@example.com' } }]);
 });
 
 const choosePicture = () => {

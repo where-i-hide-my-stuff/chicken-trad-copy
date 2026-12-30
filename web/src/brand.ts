@@ -8,6 +8,10 @@ export const brand = {
 // TEMPORARY: orders of the test version go here. Change it to the restaurant's number before customers use the site
 export const testWhatsapp = '96170769793';
 
+// The address of the test version, https:// included and no / at the end. Cloudflare shows it after the first publishing.
+// Until it is here, a link shared on WhatsApp shows no picture
+export const siteAddress = '';
+
 export const instagram = 'https://www.instagram.com/chicken_trad/';
 
 // Printed on the menu. "call" is what the phone dials

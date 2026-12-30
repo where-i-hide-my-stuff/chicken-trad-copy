@@ -1,5 +1,6 @@
 /* Three colors: red is what you press, white is where you read, black is what you read and the rooster.
-   Every other value is a lighter or darker red. No dark pages. */
+   Every other value is a lighter or darker red. No dark pages.
+   The button in the header changes the red to yellow. So the names say "red", and mean the color of the day */
 @font-face {
   font-family: Lalezar;
   src: url('./fonts/lalezar-arabic-400-normal.woff2') format('woff2');
@@ -31,7 +32,14 @@
 :root {
   color-scheme: light;
   --red: #c8161d;
+  /* Under a pointer */
   --red-deep: #a10f15;
+  /* What stands on the red */
+  --on-red: #ffffff;
+  /* The red as words and small drawings, and as a line, on white */
+  --red-text: #b01319;
+  --red-line: #c8161d;
+  --shade: 120 20 20;
   --white: #ffffff;
   --ink: #1a1111;
   /* Reds with a lot of white: the page behind the cards, quiet areas, lines */
@@ -40,7 +48,7 @@
   --line: #eeddda;
   --edge: #94797a;
   --soft: #6b5353;
-  --shadow: 0 1px 2px rgb(120 20 20 / 0.06), 0 6px 20px rgb(120 20 20 / 0.07);
+  --shadow: 0 1px 2px rgb(var(--shade) / 0.06), 0 6px 20px rgb(var(--shade) / 0.07);
   --quick: 0.16s ease-out;
   --slow: 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
   --radius: 12px;
@@ -53,6 +61,20 @@
     sans-serif;
   background: var(--room);
   scroll-padding-top: 88px;
+}
+:root[data-color='yellow'] {
+  --red: #ffc91a;
+  --red-deep: #f0b400;
+  --on-red: #1a1111;
+  /* Yellow words cannot be read on white */
+  --red-text: #1a1111;
+  --red-line: #a87900;
+  --shade: 90 70 10;
+  --room: #fcfaf3;
+  --pale: #fff3c9;
+  --line: #ece4cd;
+  --edge: #8a7d5c;
+  --soft: #5f553d;
 }
 @media (min-width: 48rem) {
   :root {
@@ -186,9 +208,9 @@ button:disabled {
 
 /* Materials */
 .sign {
-  --focus: var(--white);
+  --focus: var(--on-red);
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .day {
   background: var(--room);
@@ -234,7 +256,7 @@ button:disabled {
   border: 2px solid transparent;
   border-radius: 999px;
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
@@ -251,7 +273,7 @@ button:disabled {
 }
 .sign .button {
   background: var(--white);
-  color: var(--red-deep);
+  color: var(--red-text);
 }
 .sign .button:hover {
   background: var(--pale);
@@ -306,7 +328,7 @@ button:disabled {
 .top.sign {
   border-color: transparent;
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .top > .wrap {
   position: relative;
@@ -355,13 +377,34 @@ button:disabled {
   padding-inline: 6px;
   border-radius: 13px;
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
   line-height: 26px;
   text-align: center;
 }
 .sign .bag b {
   background: var(--white);
-  color: var(--red-deep);
+  color: var(--red-text);
+}
+/* Shows the color that a press gives */
+.paint {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.paint i {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: #ffc91a;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+[data-color='yellow'] .paint i {
+  background: #c8161d;
 }
 .burger {
   justify-content: center;
@@ -377,7 +420,7 @@ button:disabled {
   padding: 0 var(--side) 24px;
   background: var(--white);
   color: var(--ink);
-  box-shadow: 0 24px 32px rgb(120 20 20 / 0.18);
+  box-shadow: 0 24px 32px rgb(var(--shade) / 0.18);
 }
 .top nav.open {
   display: block;
@@ -392,14 +435,14 @@ button:disabled {
   font-weight: 700;
 }
 .top nav a[aria-current] {
-  color: var(--red);
+  color: var(--red-text);
 }
 .top nav .call {
   justify-content: center;
   margin-top: 24px;
-  border: 2px solid var(--red);
+  border: 2px solid var(--red-line);
   border-radius: 999px;
-  color: var(--red);
+  color: var(--red-text);
 }
 @media (max-width: 59.99rem) {
   .bag {
@@ -563,7 +606,7 @@ button:disabled {
 .kinds .icon {
   width: 40px;
   height: 40px;
-  color: var(--red);
+  color: var(--red-text);
   transition: transform var(--slow);
 }
 @media (max-width: 47.99rem) {
@@ -658,7 +701,7 @@ button:disabled {
   min-width: 44px;
   margin-block: -8px;
   padding-block: 9px;
-  text-decoration-color: var(--red);
+  text-decoration-color: var(--red-line);
 }
 .cells {
   display: grid;
@@ -685,7 +728,7 @@ button:disabled {
   min-width: 0;
 }
 .cell:hover {
-  border-color: var(--red);
+  border-color: var(--red-line);
 }
 .cell button {
   display: grid;
@@ -696,7 +739,7 @@ button:disabled {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--red);
+  color: var(--red-text);
 }
 /* Before the first tap the whole cell adds the dish */
 .cell:not([data-on]) .plus::after {
@@ -731,9 +774,9 @@ button:disabled {
   font-size: 18px;
 }
 .cell[data-on] {
-  border-color: var(--red);
+  border-color: var(--red-line);
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .cell[data-on] button {
   color: inherit;
@@ -782,7 +825,7 @@ button:disabled {
 }
 .first .frame .more {
   margin-top: 16px;
-  color: var(--red);
+  color: var(--red-text);
   font-size: 18px;
 }
 
@@ -906,7 +949,7 @@ button:disabled {
   cursor: pointer;
 }
 :is(.chips, .choice) input:checked + span {
-  border-color: var(--red);
+  border-color: var(--red-line);
   background: var(--pale);
 }
 :is(.chips, .choice) input:focus-visible + span {
@@ -927,7 +970,7 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 26px;
   background: var(--white);
-  box-shadow: 0 8px 28px rgb(120 20 20 / 0.22);
+  box-shadow: 0 8px 28px rgb(var(--shade) / 0.22);
 }
 .dock a {
   display: grid;
@@ -949,14 +992,14 @@ button:disabled {
 }
 .dock a[aria-current] {
   background: var(--pale);
-  color: var(--red-deep);
+  color: var(--red-text);
 }
 .dock .full {
   flex-grow: 2.4;
   grid-template-columns: auto auto;
   gap: 0 8px;
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .dock .full strong {
   font-size: 15px;
@@ -966,7 +1009,7 @@ button:disabled {
   padding-inline: 6px;
   border-radius: 13px;
   background: var(--white);
-  color: var(--red-deep);
+  color: var(--red-text);
   font-size: 15px;
   line-height: 26px;
   text-align: center;
@@ -999,99 +1042,9 @@ button:disabled {
   }
 }
 
-/* How: three pieces on one skewer, like the line through the circle on the menu cover */
-.day:has(> .how) {
-  overflow: clip;
-}
-.how {
-  display: grid;
-  gap: 24px;
-}
-.how h2,
-.doubts h2,
 .day > .wrap > h2 {
   font-size: 36px;
 }
-.skewer {
-  position: relative;
-  display: grid;
-  gap: 32px;
-}
-.skewer::before {
-  content: '';
-  position: absolute;
-  inset: -8px auto -24px;
-  inset-inline-start: 15px;
-  width: 4px;
-  background: var(--ink);
-}
-.skewer li {
-  position: relative;
-  padding-inline-start: 56px;
-}
-.skewer li::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  inset-inline-start: 0;
-  width: 34px;
-  height: 30px;
-  border-radius: 10px;
-  background: var(--red);
-}
-.skewer h3 {
-  font:
-    400 24px/1.4 Lalezar,
-    Cairo,
-    sans-serif;
-}
-.skewer p {
-  max-width: 42ch;
-}
-@media (min-width: 60rem) {
-  .skewer {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 40px;
-    margin-top: 16px;
-    padding-top: 72px;
-  }
-  .skewer::before {
-    inset: 22px -48px auto;
-    width: auto;
-    height: 5px;
-  }
-  .skewer li {
-    padding: 0;
-  }
-  .skewer li::before {
-    top: -72px;
-    width: 96px;
-    height: 50px;
-    border-radius: 14px;
-  }
-}
-
-.doubts {
-  display: grid;
-  gap: 24px;
-}
-.doubts dl > div {
-  padding-block: 16px;
-  border-top: 2px dashed var(--edge);
-}
-.doubts dt {
-  font-size: 20px;
-  font-weight: 700;
-}
-.doubts dd {
-  max-width: 60ch;
-}
-@media (min-width: 60rem) {
-  .doubts {
-    grid-template-columns: 1fr 2fr;
-  }
-}
-
 .doors {
   display: grid;
   gap: 24px;
@@ -1120,7 +1073,7 @@ button:disabled {
   margin-top: 12px;
 }
 .doors .icon {
-  color: var(--red);
+  color: var(--red-text);
 }
 @media (min-width: 48rem) {
   .doors {
@@ -1207,7 +1160,7 @@ button:disabled {
 }
 .strip a[aria-current] {
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .menu .beside {
   margin-top: 24px;
@@ -1346,7 +1299,7 @@ form {
   resize: vertical;
 }
 .field [aria-invalid] {
-  border-color: var(--red);
+  border-color: var(--red-line);
 }
 .field .show {
   position: absolute;
@@ -1371,7 +1324,7 @@ form {
   color: var(--soft);
 }
 .field .error {
-  color: var(--red);
+  color: var(--red-text);
   font-weight: 600;
 }
 .check {
@@ -1396,9 +1349,9 @@ form {
   background: var(--pale);
 }
 .message.bad {
-  border: 1px solid var(--red);
+  border: 1px solid var(--red-line);
   background: var(--pale);
-  color: var(--red-deep);
+  color: var(--red-text);
   font-weight: 600;
 }
 .message.good {
@@ -1526,16 +1479,16 @@ form {
   line-height: 1.6;
 }
 .status[data-status='NEW'] {
-  border-color: var(--red);
+  border-color: var(--red-line);
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .status[data-status='PAID'],
 .status[data-status='DELIVERED'] {
   color: var(--ink);
 }
 .status[data-status='CANCELLED'] {
-  color: var(--red);
+  color: var(--red-text);
 }
 .day .narrow > section,
 .day .narrow > .panel,
@@ -1640,7 +1593,7 @@ code {
 mark {
   padding-inline: 4px;
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .about > svg {
   width: 120px;
@@ -1676,7 +1629,7 @@ mark {
 }
 .staff nav[aria-label='الإدارة'] a[aria-current] {
   background: var(--red);
-  color: var(--white);
+  color: var(--on-red);
 }
 .staff .wrap > h1 {
   margin-bottom: 16px;

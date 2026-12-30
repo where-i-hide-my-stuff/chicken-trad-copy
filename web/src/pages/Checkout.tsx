@@ -1,9 +1,9 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { api, ApiError, isStaff } from '../api';
+import { FormEvent, useState } from 'react';
+import { api, ApiError } from '../api';
 import { branches, Branch } from '../brand';
-import { SignIn } from '../account/SignIn';
 import { fullName, opening, Order } from '../menu';
 import { dollars, inDollars, money } from '../money';
+import { setMyOrder } from '../myOrder';
 import { requestId } from '../requestId';
 import { go, Link, useHeading } from '../router';
 import { useStore } from '../store';
@@ -64,8 +64,8 @@ function idFor(order: object) {
 
 export function Checkout() {
   const heading = useHeading('إتمام الطلب');
-  const { user, userKnown, lines, items, shop, failed } = useStore();
-  const ready = userKnown && ((items && shop) || failed);
+  const { lines, items, shop, failed } = useStore();
+  const ready = (items && shop) || failed;
 
   return (
     <div className="day">
@@ -81,23 +81,8 @@ export function Checkout() {
             </Link>
           </div>
         )}
-        {ready && !failed && lines.length > 0 && (user ? <Form /> : <First />)}
+        {ready && !failed && lines.length > 0 && <Form />}
       </div>
-    </div>
-  );
-}
-
-function First() {
-  const { lines, subtotal } = useStore();
-  return (
-    <div className="beside">
-      <div className="panel">
-        <SignIn
-          lead="لنعرف مين طلب، ولتقدر تشوف وين صار طلبك. السلة محفوظة."
-          afterRegister="افتح الإيميل يلي بعتناه وأكّد. بعدها رجاع لهون واكبس «فوت»، السلة ناطرتك."
-        />
-      </div>
-      <Ticket title="طلبك" rows={rows(lines)} total={subtotal} />
     </div>
   );
 }
@@ -106,7 +91,7 @@ const rows = (lines: ReturnType<typeof useStore>['lines']) =>
   lines.map(({ item, quantity }) => ({ key: item.id, name: fullName(item), quantity, cents: item.priceCents! }));
 
 function Form() {
-  const { lines, subtotal, shop: loaded, area, setArea, user, empty, settle, reload } = useStore();
+  const { lines, subtotal, shop: loaded, area, setArea, empty, settle, reload } = useStore();
   const shop = loaded!;
   const [details, setDetails] = useState<Details>(() => ({ ...blank, ...kept<Details>(draftKey) }));
   const { busy, error, setError, send } = useSend();
@@ -119,23 +104,6 @@ function Form() {
       keep(draftKey, next);
       return next;
     });
-
-  // Name, phone and address of the last order. Staff would get somebody else's
-  useEffect(() => {
-    if (isStaff(user) || kept(draftKey)) return;
-    api<{ items: Order[] }>('orders?limit=1')
-      .then(({ items: [last] }) => {
-        if (!last) return;
-        const { customerName, phone, address } = last;
-        setDetails((now) => ({
-          ...now,
-          customerName: now.customerName || customerName || '',
-          phone: now.phone || phone || '',
-          address: now.address || address || '',
-        }));
-      })
-      .catch(() => {}); // They can type it
-  }, [user]);
 
   const delivery = details.fulfilment === 'DELIVERY';
   const pickup = details.fulfilment === 'PICKUP';
@@ -159,11 +127,13 @@ function Form() {
     setUnsure(false);
     send(
       async () => {
-        const { id } = await api<Order>('orders', 'POST', { ...order, requestId: idFor(order) });
+        const id = idFor(order);
+        await api<Order>('orders', 'POST', { ...order, requestId: id });
+        setMyOrder(id);
         sessionStorage.removeItem(draftKey);
         sessionStorage.removeItem(sentKey);
         empty();
-        go(`/account/orders/${id}?new`, true);
+        go('/order?new', true);
       },
       (failure) => {
         const { status } = failure as ApiError;
@@ -298,10 +268,7 @@ function Form() {
         </Link>
         <Result error={error} />
         {unsure && (
-          <p className="message">
-            يمكن الطلب وصلنا. فيك تكبس الزر مرة تانية بلا خوف، نفس الطلب ما بينحفظ مرتين. أو{' '}
-            <Link href="/account">شوف طلباتك</Link>.
-          </p>
+          <p className="message">يمكن الطلب وصلنا. فيك تكبس الزر مرة تانية بلا خوف، نفس الطلب ما بينحفظ مرتين.</p>
         )}
         {shop.open ? (
           <button className="button wide" disabled={busy}>

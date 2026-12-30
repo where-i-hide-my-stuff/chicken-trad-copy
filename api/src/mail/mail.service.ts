@@ -23,7 +23,7 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
   readonly verificationRequired = trueOrFalse('REQUIRE_EMAIL_VERIFICATION', true);
 
   constructor(private db: PrismaService) {
-    // Otherwise people could register, but would never get the link they need to sign in
+    // Otherwise new staff would never get the link they need to choose a password
     if (process.env.NODE_ENV !== 'development' && this.verificationRequired) {
       const hint = 'or set REQUIRE_EMAIL_VERIFICATION=false';
       required('SMTP_URL', hint);
