@@ -32,7 +32,7 @@ The rooster is traced from the printed menu until the restaurant sends its logo 
 - **Touch:** everything is at least 44 px. A price is one button; after the first press it becomes − 1 + in the same place.
 - **Motion:** the printing line, the number in the cart, small button moves. Nothing moves when the phone asks for less.
 - **Icons** are our own drawings (`web/src/ui/icons.tsx`).
-- **Photos:** three dishes show the food of their own poster until the restaurant sends real photos. A picture added in
+- **Photos:** 18 dishes show temporary pictures (`api/starter-menu/pictures/SOURCES.md`) until the restaurant sends real ones. A picture added in
   the staff screen replaces it.
 - **Never:** gradients, glow, glass, emoji as icons, invented reviews, numbers or badges.
 

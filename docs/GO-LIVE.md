@@ -11,7 +11,7 @@ Type these into the staff screens (no programmer needed):
 - [ ] WhatsApp: معركة is probably 70/937613 (on the logo of its WhatsApp status); العباسية is unknown. Send one test message
 - [ ] Dollar rate. Empty means customers cannot choose dollars
 - [ ] Prices of pizza, crepe and juice (now "السعر بالتلفون"), and drinks (now hidden)
-- [ ] Real photos of the food. Now three dishes show the picture of their poster, which looks computer-made
+- [ ] Real photos of the food. Now 18 dishes show **temporary** pictures: posters and free photos from the internet (`api/starter-menu/pictures/SOURCES.md`). These plates are not the restaurant's: replace or remove them first
 
 To be confirmed:
 

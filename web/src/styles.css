@@ -623,6 +623,19 @@ button:disabled {
   width: 80px;
   height: 80px;
 }
+@media (max-width: 47.99rem) {
+  /* One price: it stands under the name, beside the picture */
+  .board > li:not([data-many]):has(> img) {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .board > li:not([data-many]) > img {
+    grid-row: span 2;
+    width: 96px;
+    height: 96px;
+  }
+}
 .one > img {
   width: 100%;
   max-width: 480px;
@@ -1205,7 +1218,7 @@ button:disabled {
 }
 .parts .part,
 .part {
-  scroll-margin-top: 80px;
+  scroll-margin-top: 0;
 }
 @media (max-width: 63.99rem) {
   .menu .beside > .ticket {

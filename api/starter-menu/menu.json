@@ -3,7 +3,8 @@
     "category": "GRILLS",
     "name": "مشاوي مشكل",
     "price": 1900,
-    "size": "كيلو"
+    "size": "كيلو",
+    "picture": "mixed-grill.jpg"
   },
   {
     "category": "GRILLS",
@@ -21,7 +22,8 @@
     "category": "GRILLS",
     "name": "طاووق",
     "price": 1700,
-    "size": "كيلو"
+    "size": "كيلو",
+    "picture": "tawook.jpg"
   },
   {
     "category": "GRILLS",
@@ -33,7 +35,8 @@
     "category": "GRILLS",
     "name": "شقف",
     "price": 2400,
-    "size": "كيلو"
+    "size": "كيلو",
+    "picture": "shish.jpg"
   },
   {
     "category": "GRILLS",
@@ -73,13 +76,15 @@
   {
     "category": "CHICKEN",
     "name": "علبة بطاطا",
-    "price": 300
+    "price": 300,
+    "picture": "fries.jpg"
   },
   {
     "category": "CHICKEN",
     "name": "صحن بطاطا",
     "price": 550,
-    "size": "كبير"
+    "size": "كبير",
+    "picture": "fries.jpg"
   },
   {
     "category": "CHICKEN",
@@ -241,7 +246,8 @@
     "category": "SANDWICHES",
     "name": "زنجر",
     "price": 450,
-    "size": "سندويش"
+    "size": "سندويش",
+    "picture": "zinger.jpg"
   },
   {
     "category": "SANDWICHES",
@@ -253,7 +259,8 @@
     "category": "SANDWICHES",
     "name": "تويستر",
     "price": 450,
-    "size": "سندويش"
+    "size": "سندويش",
+    "picture": "twister.jpg"
   },
   {
     "category": "SANDWICHES",
@@ -301,12 +308,14 @@
     "category": "SHAWARMA",
     "name": "شاورما صغير",
     "price": 270,
-    "featured": true
+    "featured": true,
+    "picture": "shawarma.jpg"
   },
   {
     "category": "SHAWARMA",
     "name": "شاورما كبير",
-    "price": 450
+    "price": 450,
+    "picture": "shawarma-large.jpg"
   },
   {
     "category": "SHAWARMA",
@@ -321,7 +330,8 @@
   {
     "category": "SHAWARMA",
     "name": "وجبة شاورما",
-    "price": 550
+    "price": 550,
+    "picture": "shawarma-meal.jpg"
   },
   {
     "category": "SHAWARMA",
@@ -343,8 +353,7 @@
   {
     "category": "BURGERS",
     "name": "برغر لحمة",
-    "price": 550,
-    "featured": true
+    "price": 550
   },
   {
     "category": "BURGERS",
@@ -354,27 +363,33 @@
   {
     "category": "BURGERS",
     "name": "برغر لحمة مع جبنة",
-    "price": 700
+    "price": 700,
+    "picture": "cheeseburger.jpg",
+    "featured": true
   },
   {
     "category": "BURGERS",
     "name": "برغر تشيكن",
-    "price": 450
+    "price": 450,
+    "picture": "chicken-burger.jpg"
   },
   {
     "category": "BURGERS",
     "name": "برغر تشيكن مع شيدر",
-    "price": 550
+    "price": 550,
+    "picture": "chicken-cheddar.jpg"
   },
   {
     "category": "BURGERS",
     "name": "كلاسيك برغر",
-    "price": 550
+    "price": 550,
+    "picture": "classic-burger.jpg"
   },
   {
     "category": "BURGERS",
     "name": "أميركان برغر",
-    "price": 550
+    "price": 550,
+    "picture": "american-burger.jpg"
   },
   {
     "category": "MEALS",

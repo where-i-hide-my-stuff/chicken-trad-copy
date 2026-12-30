@@ -32,16 +32,16 @@ export function Menu() {
     );
     document.querySelectorAll('.part').forEach((part) => seen.observe(part));
     // The items came after the page opened, so the browser could not find the place itself
-    if (location.hash && !landed.current) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    if (location.hash && !landed.current)
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
     landed.current = true;
     return () => seen.disconnect();
   }, [loaded, wanted]);
 
   useEffect(() => {
     const [box, link] = [strip.current, strip.current?.querySelector<HTMLElement>('[aria-current]')];
-    // Only the strip moves, never the page
-    if (box && link)
-      box.scrollTo?.({ left: link.offsetLeft - (box.clientWidth - link.offsetWidth) / 2, behavior: 'smooth' });
+    // Only the strip moves, never the page. Not smoothly: that would stop the page on its way to a part
+    if (box && link) box.scrollTo?.({ left: link.offsetLeft - (box.clientWidth - link.offsetWidth) / 2 });
   }, [here]);
 
   return (
