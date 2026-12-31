@@ -12,7 +12,7 @@ Cloudflare: import this repository, build command `npm run build:cloudflare`, de
 This build command tests the website first. If a test fails, the build stops and the old site stays. With `npm run build` nothing
 is tested. The other checks (server, secrets, risky code) run on GitHub, and Cloudflare does not wait for them.
 Every push to `main` updates it.
-After the first publishing, put its address in `siteAddress` in `web/src/brand.ts`, or a shared link shows no picture. It is hidden from Google (`noindex` in `web/vite.config.ts`).
+Its address is in `siteAddress` in `web/src/brand.ts`. Change it there when the address changes, or a shared link shows no picture. It is hidden from Google (`noindex` in `web/vite.config.ts`).
 
 ## Full version (later)
 
