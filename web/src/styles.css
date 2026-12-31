@@ -1019,8 +1019,10 @@ button:disabled {
   #root:has(.dock) {
     padding-bottom: calc(92px + env(safe-area-inset-bottom));
   }
-  /* The keyboard is open: the bar would cover the field */
-  #root:has(:is(input:not([type='radio'], [type='checkbox']), textarea):focus) .dock {
+  /* The keyboard is open: the bar would cover the field. It also stays away while a button of the form is pressed:
+     the press takes the focus out of the field, and the bar would come back on top of the button and take the press */
+  #root:has(:is(input:not([type='radio'], [type='checkbox']), textarea):focus) .dock,
+  #root:has(form :is(a, button):active) .dock {
     display: none;
   }
 }

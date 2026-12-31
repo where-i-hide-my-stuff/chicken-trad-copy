@@ -31,6 +31,20 @@ async function open() {
   return page;
 }
 
+// Someone types, then presses the button low on the screen. The bar at the bottom must not come back and take that press
+async function pressAfterTyping(page, field, press) {
+  await page.getByLabel(field).fill('تجربة');
+  const { x, y } = await press.evaluate((el) => {
+    el.scrollIntoView({ block: 'end', behavior: 'instant' });
+    window.pressed = false;
+    el.addEventListener('click', () => (window.pressed = true));
+    const box = el.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  });
+  await page.mouse.click(x, y);
+  assert(await page.evaluate(() => window.pressed), 'the press on the button was lost');
+}
+
 // Nothing may stick out at the side, on any screen of the flow
 async function look(page, name) {
   await page.waitForLoadState('networkidle');
@@ -138,6 +152,8 @@ try {
     await page.goto(`/${path}`);
     await look(page, path.replace('/', '-'));
   }
+  await page.goto('/contact');
+  await pressAfterTyping(page, 'الرسالة', button(page, 'ابعت الرسالة'));
 
   // Leave the test copy without the extra place
   await staff.goto('/staff/shop');
