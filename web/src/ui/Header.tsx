@@ -34,7 +34,7 @@ export function Header() {
   ];
 
   return (
-    <header className={path === '/' ? 'top sign' : 'top'}>
+    <header className="top">
       <div className="wrap">
         <Link href="/" className="logo">
           <Rooster />

@@ -12,11 +12,12 @@ export function CartTicket() {
     <Ticket
       live
       title="طلبك"
-      rows={lines.map(({ item, quantity }) => ({
+      rows={lines.map(({ item, quantity, note }) => ({
         key: item.id,
         name: fullName(item),
         quantity,
         cents: item.priceCents!,
+        note,
       }))}
       fee={area ? { name: `توصيل ${area.name}`, cents: area.feeCents } : undefined}
       total={subtotal + (area?.feeCents ?? 0)}

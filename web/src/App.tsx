@@ -37,7 +37,7 @@ function Page({ path }: { path: string }) {
   if (Object.hasOwn(legal, path)) return <Legal path={path as keyof typeof legal} />;
   if (online && /^\/staff(\/[a-z]+)?$/.test(path)) return <Staff />;
   const dish = path.match(/^\/menu\/([1-9]\d{0,9})$/);
-  if (dish) return <Dish id={Number(dish[1])} />;
+  if (dish) return <Dish key={dish[1]} id={Number(dish[1])} />;
   return <NotFound />;
 }
 

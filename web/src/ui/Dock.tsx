@@ -1,4 +1,4 @@
-import { money } from '../money';
+import { amount, money } from '../money';
 import { Link, usePath } from '../router';
 import { useStore } from '../store';
 import { Bag, Cutlery, House, Phone } from './icons';
@@ -9,6 +9,21 @@ export function Dock() {
   const { count, subtotal } = useStore();
   // Nothing leads away while someone finishes an order, and the staff have their own tabs
   if (path === '/checkout' || path.startsWith('/staff')) return null;
+  // These pages have their own button in this place
+  if (path.startsWith('/menu/') || (path === '/cart' && count)) return null;
+  // While someone chooses, only the way to the cart
+  if (path === '/menu' && count)
+    return (
+      <nav className="dock go" aria-label="تنقّل سريع">
+        <Link href="/cart">
+          <span className="n" key={count}>
+            {count}
+          </span>
+          شوف السلة
+          <strong>{amount(subtotal)}</strong>
+        </Link>
+      </nav>
+    );
   return (
     <nav className="dock" aria-label="تنقّل سريع">
       <Link href="/">

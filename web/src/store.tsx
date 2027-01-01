@@ -2,10 +2,11 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useState 
 import { api, signedOut, User } from './api';
 import type { Area, Item, Shop } from './menu';
 
-export type Line = { item: Item; quantity: number };
+export type Line = { item: Item; quantity: number; /** For the kitchen, such as بلا توم */ note?: string };
 type Saved = {
   id: number;
   quantity: number;
+  note?: string;
   /** The price when it was added, only to say that it changed */ seen: number;
 };
 
@@ -28,7 +29,8 @@ type Store = {
   /** Lines whose item is gone, hidden or without a price now */
   gone: number;
   changedPrice: Item[];
-  setQuantity: (item: Item, quantity: number) => void;
+  /** Without a note, the line keeps the one it has */
+  setQuantity: (item: Item, quantity: number, note?: string) => void;
   /** Accepts new prices and drops what is gone */
   settle: () => void;
   empty: () => void;
@@ -50,6 +52,7 @@ export function useStore() {
 const key = 'cart';
 const maxLines = 50;
 export const maxQuantity = 99;
+export const maxNote = 80;
 
 function load(name: string): unknown {
   try {
@@ -59,13 +62,22 @@ function load(name: string): unknown {
   }
 }
 
+/** One short line of text, or nothing at all */
+function tidy(note: unknown) {
+  const text = typeof note === 'string' ? note.replace(/\s+/g, ' ').trim().slice(0, maxNote) : '';
+  return text ? { note: text } : {};
+}
+
 function read(): Saved[] {
   const rows = load(key);
   if (!Array.isArray(rows)) return [];
   // Anything can be in there: only whole, sensible lines are used
   const whole = ({ id, quantity }: Partial<Saved>) =>
     Number.isInteger(id) && Number.isInteger(quantity) && quantity! >= 1 && quantity! <= maxQuantity;
-  return rows.filter((row) => row && whole(row)).slice(0, maxLines);
+  return rows
+    .filter((row) => row && whole(row))
+    .slice(0, maxLines)
+    .map(({ note, ...row }) => ({ ...row, ...tidy(note) }));
 }
 
 function write(name: string, value: unknown) {
@@ -142,7 +154,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const found = saved.map((row) => ({ row, item: items?.find((item) => item.id === row.id) }));
   const good = found.filter(({ item }) => item && item.priceCents !== null) as { row: Saved; item: Item }[];
-  const lines = good.map(({ row, item }) => ({ item, quantity: row.quantity }));
+  const lines = good.map(({ row, item }) => ({ item, quantity: row.quantity, ...tidy(row.note) }));
 
   const store: Store = {
     items,
@@ -159,11 +171,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     subtotal: lines.reduce((sum, line) => sum + line.item.priceCents! * line.quantity, 0),
     gone: items ? found.length - good.length : 0,
     changedPrice: good.filter(({ row, item }) => row.seen !== item.priceCents).map(({ item }) => item),
-    setQuantity: (item, quantity) =>
+    setQuantity: (item, quantity, note) =>
       change((rows) => {
         if (quantity < 1) return rows.filter((row) => row.id !== item.id);
-        const line = { id: item.id, quantity: Math.min(quantity, maxQuantity), seen: item.priceCents ?? 0 };
-        if (rows.some((row) => row.id === item.id)) return rows.map((row) => (row.id === item.id ? line : row));
+        const before = rows.find((row) => row.id === item.id);
+        const line = {
+          id: item.id,
+          quantity: Math.min(quantity, maxQuantity),
+          seen: item.priceCents ?? 0,
+          ...tidy(note ?? before?.note),
+        };
+        if (before) return rows.map((row) => (row.id === item.id ? line : row));
         return rows.length < maxLines ? [...rows, line] : rows;
       }),
     settle: () => change(() => good.map(({ row, item }) => ({ ...row, seen: item.priceCents! }))),

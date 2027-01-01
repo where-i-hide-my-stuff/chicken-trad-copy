@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { amount, money } from '../money';
 import { Rooster } from './Rooster';
 
-type Row = { key: number; name: string; quantity: number; cents: number };
+type Row = { key: number; name: string; quantity: number; cents: number; note?: string };
 type Props = {
   title: string;
   rows: Row[];
@@ -35,7 +35,10 @@ export function Ticket({ title, rows, fee, total, extra, children, live, empty, 
             {rows.map((row) => (
               <li key={row.key}>
                 <span className="count">{row.quantity}×</span>
-                <span>{row.name}</span>
+                <span>
+                  {row.name}
+                  {row.note && <small className="kitchen">{row.note}</small>}
+                </span>
                 <span className="sum">{amount(row.cents * row.quantity)}</span>
               </li>
             ))}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { open, type } from './testing';
+import { open, press, type } from './testing';
 
 const online = vi.fn();
 beforeEach(() => {
@@ -61,6 +61,26 @@ test('the test version adds up the real menu without a server, and the cart writ
   expect(document.querySelector('.ticket a[href^="tel:"]')).toBeNull();
   expect(screen.queryByRole('button', { name: /كمّل/ })).toBeNull();
   expect(online).not.toHaveBeenCalled();
+});
+
+test('a note for the kitchen goes from the dish to the message, and a wrong one in the browser does no harm', async () => {
+  localStorage.setItem('cart', JSON.stringify([{ id: 8, quantity: 1, seen: 1, note: { bad: 1 } }]));
+  open('/menu/4');
+  fireEvent.click(await screen.findByRole('radio', { name: /كيلو/ }));
+  type(/ملاحظة/, '  بلا توم   <b>حر</b>  ');
+  fireEvent.click(screen.getByRole('radio', { name: /سندويش/ }));
+  press('زيد العدد');
+  press(/^ضيف .*800,000$/);
+  // Back in the menu, and the plus there does not lose the note
+  press(/ضيف طاووق \(سندويش\)/);
+  cleanup();
+  open('/cart');
+  fireEvent.click(await screen.findByRole('radio', { name: /دليفري/ }));
+  const href = screen.getByRole('link', { name: /واتساب/ }).getAttribute('href')!;
+  expect(new URL(href).searchParams.get('text')).toMatch(
+    '1 × فروج عالفحم: 1,100,000 ل.ل\n3 × طاووق (سندويش): 1,200,000 ل.ل\n   ملاحظة: بلا توم <b>حر</b>\nدليفري',
+  );
+  expect(document.querySelector('.kitchen b')).toBeNull();
 });
 
 test('the test version has no form and no links to pages that need the server', async () => {

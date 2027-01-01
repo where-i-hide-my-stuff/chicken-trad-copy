@@ -111,6 +111,21 @@ test('a delivery is sent with the promised total, and the order page opens', asy
   expect(localStorage.getItem('cart')).toBe('[]');
 });
 
+test('the notes of the dishes reach the restaurant in the note of the order, and too much text is stopped', async () => {
+  const sent = serve({ 'POST orders': order, 'POST orders/mine': order });
+  inCart({ ...line, note: 'بلا توم' });
+  open('/checkout');
+  await fillOrder();
+  type(/ملاحظة/, 'x'.repeat(495));
+  press('ابعت الطلب');
+  expect(screen.getByText(/الملاحظات طويلة/)).toBeTruthy();
+  expect(changes(sent)).toEqual([]);
+  type(/ملاحظة/, 'دق الجرس');
+  press('ابعت الطلب');
+  await screen.findByRole('heading', { name: 'وصل طلبك!' });
+  expect(changes(sent)[0].body!.note).toBe('فروج: بلا توم، دق الجرس');
+});
+
 test('mistakes are shown at their field, and nothing is sent', async () => {
   const sent = serve();
   inCart(line);

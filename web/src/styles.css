@@ -226,25 +226,6 @@ button:disabled {
   }
 }
 
-/* A white card */
-.frame {
-  padding: 20px 16px;
-  border-radius: var(--card);
-  background: var(--white);
-  box-shadow: var(--shadow);
-}
-.frame > h2 {
-  margin-bottom: 4px;
-}
-@media (min-width: 48rem) {
-  .frame {
-    padding: 24px 28px;
-  }
-  .frame > h2 {
-    font-size: 36px;
-  }
-}
-
 /* Buttons: red is what you press. On red it turns white */
 .button {
   display: inline-flex;
@@ -254,7 +235,7 @@ button:disabled {
   min-height: 52px;
   padding: 8px 24px;
   border: 2px solid transparent;
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--red);
   color: var(--on-red);
   font-weight: 700;
@@ -325,11 +306,6 @@ button:disabled {
   background: var(--white);
   border-bottom: 1px solid var(--line);
 }
-.top.sign {
-  border-color: transparent;
-  background: var(--red);
-  color: var(--on-red);
-}
 .top > .wrap {
   position: relative;
   display: flex;
@@ -375,15 +351,11 @@ button:disabled {
 .bag b {
   min-width: 26px;
   padding-inline: 6px;
-  border-radius: 13px;
-  background: var(--red);
-  color: var(--on-red);
-  line-height: 26px;
-  text-align: center;
-}
-.sign .bag b {
+  border-radius: 9px;
   background: var(--white);
   color: var(--red-text);
+  line-height: 26px;
+  text-align: center;
 }
 /* Shows the color that a press gives */
 .paint {
@@ -456,6 +428,17 @@ button:disabled {
   .top > .wrap {
     min-height: 80px;
   }
+  .bag {
+    gap: 10px;
+    margin-inline-start: 16px;
+    padding-inline: 18px;
+    border-radius: 14px;
+    background: var(--red);
+    color: var(--on-red);
+  }
+  .bag:hover {
+    background: var(--red-deep);
+  }
   .logo {
     margin-inline-end: 32px;
     font-size: 30px;
@@ -490,31 +473,70 @@ button:disabled {
   }
 }
 
-/* First screen: what is sold, one button, and the round badge of the shop */
-.hero {
-  padding-block: 16px 88px;
-  overflow: hidden;
+/* First screen: a big picture with its price, what is sold, and one button */
+.home,
+.menu {
+  background: var(--white);
 }
-.hero > .wrap {
+.home {
+  display: grid;
+  gap: 40px;
+  align-content: start;
+  padding-bottom: 48px;
+}
+.home h2 {
+  margin-bottom: 12px;
+}
+.hero {
+  display: grid;
+}
+.shot {
   position: relative;
+  order: -1;
+  height: 300px;
+  background: var(--pale);
+}
+.shot img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.tag {
+  position: absolute;
+  inset-block-end: -20px;
+  inset-inline-end: 16px;
+  display: grid;
+  padding: 8px 18px 6px;
+  border-radius: var(--radius);
+  background: var(--white);
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgb(var(--shade) / 0.25);
+}
+.tag strong {
+  color: var(--red-text);
+  font:
+    400 30px/1.2 Lalezar,
+    Cairo,
+    sans-serif;
+}
+.say {
+  padding: 32px var(--side) 24px;
 }
 .hero h1 {
-  font-size: clamp(40px, 11.5vw, 56px);
+  font-size: clamp(36px, 10.5vw, 52px);
   line-height: 1.15;
 }
-.hero .say > p:first-of-type {
-  margin-block: 12px 24px;
-  max-width: 30ch;
+.say > p:first-of-type {
+  margin-block: 8px 20px;
+  max-width: 34ch;
   font-size: 18px;
-  font-weight: 600;
 }
-.hero .button {
+.say .button {
   width: 100%;
-  min-height: 60px;
-  font-size: 22px;
-}
-.badge {
-  display: none;
+  min-height: 56px;
+  font-size: 20px;
 }
 .open {
   display: flex;
@@ -536,103 +558,131 @@ button:disabled {
 }
 @media (min-width: 48rem) {
   .hero {
-    padding-block: 32px 120px;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
   }
-  .hero > .wrap {
+  .shot {
+    order: 0;
+    height: auto;
+    min-height: 440px;
+  }
+  .shot img {
+    position: absolute;
+    inset: 0;
+  }
+  .tag {
+    inset-block-end: 28px;
+    inset-inline: -32px auto;
+    padding: 12px 24px 8px;
+    font-size: 18px;
+  }
+  .tag strong {
+    font-size: 44px;
+  }
+  .say {
+    align-self: stretch;
     display: grid;
-    grid-template-columns: minmax(0, 11fr) minmax(0, 8fr);
-    align-items: center;
-    gap: 32px;
+    align-content: center;
+    justify-items: start;
+    padding: 48px 48px 48px 40px;
+    /* In line with the rest of the page on wide screens */
+    padding-inline-start: max(var(--side), calc((100vw - 1200px) / 2 + 32px));
   }
-  .hero .button {
+  .say .button {
     width: auto;
-    min-width: 260px;
-  }
-  .badge {
-    display: grid;
-    place-items: center;
-    justify-self: end;
-    width: min(100%, 400px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--white);
-    color: var(--ink);
-  }
-  .badge svg {
-    width: 62%;
+    min-width: 240px;
   }
 }
 @media (min-width: 64rem) {
-  .hero h1 {
-    font-size: clamp(56px, 5.6vw, 80px);
-    line-height: 1.08;
+  .home {
+    gap: 56px;
   }
-  .hero .say > p:first-of-type {
-    margin-block: 20px 32px;
-    font-size: 22px;
+  .home h2 {
+    margin-bottom: 20px;
+    font-size: 42px;
+  }
+  .shot {
+    min-height: 500px;
+  }
+  .hero h1 {
+    font-size: clamp(52px, 5.2vw, 72px);
+    line-height: 1.12;
+  }
+  .say > p:first-of-type {
+    margin-block: 16px 28px;
+    font-size: 20px;
   }
 }
 
-/* What do you feel like? The card lies half on the red */
-.kinds {
-  position: relative;
-  margin-top: -56px;
-}
+/* What do you feel like? */
 .kinds ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-  gap: 4px;
-  padding: 12px;
-  border-radius: var(--card);
-  background: var(--white);
-  box-shadow: var(--shadow);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.kinds ul + ul {
+  margin-top: 10px;
 }
 .kinds a {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 6px;
-  height: 100%;
-  min-height: 104px;
-  padding: 12px 4px;
-  border-radius: var(--radius);
-  font-size: 15px;
+  text-decoration: none;
   font-weight: 700;
   line-height: 1.3;
+}
+.large li {
+  flex: 1 1 30%;
+}
+.large a {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  place-items: center;
+  padding-bottom: 10px;
+  border-radius: 16px;
+  background: var(--pale);
   text-align: center;
-  text-decoration: none;
-  transition: background-color var(--quick);
+  overflow: hidden;
 }
-.kinds .icon {
-  width: 40px;
-  height: 40px;
+.large img {
+  width: 100%;
+  height: 96px;
+  margin-bottom: 10px;
+  border-radius: 0;
+}
+.small-kinds li {
+  flex: 1 1 auto;
+}
+.small-kinds a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+.small-kinds .icon {
   color: var(--red-text);
-  transition: transform var(--slow);
-}
-@media (max-width: 47.99rem) {
-  .kinds ul {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0;
-    padding: 8px 4px;
-  }
-  .kinds a {
-    min-height: 88px;
-    padding: 10px 2px;
-    font-size: 13px;
-  }
-  .kinds .icon {
-    width: 32px;
-    height: 32px;
-  }
 }
 .kinds a:hover {
-  background: var(--pale);
+  border-color: var(--red-line);
+  text-decoration: underline;
 }
-.kinds a:hover .icon {
-  transform: translateY(-3px) rotate(-6deg);
+@media (min-width: 64rem) {
+  .kinds ul {
+    gap: 16px;
+  }
+  .kinds ul + ul {
+    margin-top: 16px;
+  }
+  .large li {
+    flex-basis: 0;
+  }
+  .large img {
+    height: 136px;
+  }
 }
 
-/* The board and the ticket beside it */
+/* The menu and the ticket beside it */
 .beside {
   display: grid;
   gap: 32px;
@@ -646,96 +696,173 @@ button:disabled {
     align-items: start;
     gap: 40px;
   }
-  .beside > .ticket {
+  .beside > .ticket,
+  .shelf > .ticket {
     position: sticky;
-    top: 88px;
+    top: 24px;
   }
 }
-/* With very large letters the prices go under the name */
-.board > li {
+
+/* Dishes with a picture */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.2em), 1fr));
+  gap: 24px 14px;
+}
+@media (max-width: 22.5rem) {
+  /* Two also on the smallest phones */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.4em), 1fr));
+  }
+}
+.cards > li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: center;
-  padding-block: 12px;
-}
-.board > li + li {
-  border-top: 1px solid var(--line);
-}
-.board > li > img {
-  width: 80px;
-  height: 80px;
-}
-@media (max-width: 47.99rem) {
-  /* One price: it stands under the name, beside the picture */
-  .board > li:not([data-many]):has(> img) {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 8px 12px;
-  }
-  .board > li:not([data-many]) > img {
-    grid-row: span 2;
-    width: 96px;
-    height: 96px;
-  }
-}
-.one > img {
-  width: 100%;
-  max-width: 480px;
-  margin-block: 12px;
-}
-.dish {
-  flex: 1 1 6em;
+  flex-direction: column;
   min-width: 0;
 }
-.waiting span:first-child {
-  flex: 1;
+.photo {
+  position: relative;
 }
+.photo img {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  border-radius: 16px;
+  background: var(--pale);
+}
+.cards h3 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.cards h3 a {
+  display: block;
+  padding-block: 11px 9px;
+  text-decoration: none;
+}
+.cards h3 a:hover {
+  text-decoration: underline;
+}
+.cards p {
+  margin-top: -8px;
+}
+.cards > li > .price {
+  margin-top: -4px;
+}
+.cards p,
 .board p {
   color: var(--soft);
   font-size: 15px;
   line-height: 1.5;
 }
+.cards .cells {
+  margin-top: 6px;
+}
+@media (min-width: 64rem) {
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: 28px 20px;
+  }
+  .home .cards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Dishes without one: the rows of the printed menu */
+.board li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+}
+.cards + .board {
+  margin-top: 24px;
+}
+.dish {
+  flex: 1 1 6em;
+  min-width: 0;
+}
+.board h3 {
+  font-size: 17px;
+}
 .board h3 a {
   display: inline-block;
   min-width: 44px;
-  margin-block: -8px;
   padding-block: 9px;
-  text-decoration-color: var(--red-line);
+  text-decoration-color: var(--line);
+}
+.board h3 a:hover {
+  text-decoration-color: currentColor;
 }
 .cells {
   display: grid;
   gap: 8px;
 }
-[data-many] > .cells {
-  flex-basis: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2em), 1fr));
+.board .cells {
+  flex: 0 1 auto;
+  grid-template-columns: repeat(2, minmax(0, 148px));
 }
-/* A price you can press */
+.board .cells > :only-child {
+  grid-column: 2;
+}
+@media (max-width: 47.99rem) {
+  /* Two sizes under the name, one price beside it */
+  .board:not(.columns) li:has(.cell + .cell) .cells {
+    flex-basis: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+  .board:not(.columns) li:not(:has(.cell + .cell)) .cells {
+    grid-template-columns: 148px;
+  }
+  .board:not(.columns) .cells > :only-child {
+    grid-column: auto;
+  }
+}
+.columns .cells,
+.sizes {
+  grid-template-columns: repeat(2, 108px);
+}
+.sizes {
+  display: grid;
+  gap: 8px;
+  justify-content: end;
+  padding-bottom: 4px;
+  font-weight: 700;
+  text-align: center;
+}
+/* Under their titles also when the name needs its own line */
+.columns .cells {
+  margin-inline-start: auto;
+}
+.columns .size {
+  display: none;
+}
+@media (min-width: 80rem) {
+  /* Two lists side by side */
+  .shelf .board:not(.columns) .cells {
+    grid-template-columns: repeat(2, 148px);
+  }
+}
+
+/* A price you can press. After the first press it is minus, count and plus in the same place */
 .cell {
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 148px;
   min-height: 48px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  transition:
-    border-color var(--quick),
-    background-color var(--quick);
-}
-[data-many] .cell {
-  min-width: 0;
+  border-radius: 14px;
+  background: var(--pale);
+  transition: background-color var(--quick);
 }
 .cell:hover {
-  border-color: var(--red-line);
+  box-shadow: inset 0 0 0 2px var(--red-line);
 }
 .cell button {
   display: grid;
   place-items: center;
   flex: none;
   width: 44px;
-  height: 44px;
+  height: 48px;
   padding: 0;
   border: 0;
   background: none;
@@ -753,15 +880,11 @@ button:disabled {
 .what {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 6px;
-  padding-inline-start: 18px;
+  flex-direction: column;
+  padding-inline-start: 14px;
   line-height: 1.25;
 }
 .size {
-  flex-basis: 100%;
   font-size: 14px;
 }
 .price,
@@ -771,62 +894,197 @@ button:disabled {
   white-space: nowrap;
 }
 .price {
-  font-size: 18px;
+  font-size: 17px;
+}
+/* In the columns the price is the button, without a plus */
+.columns .cell:not([data-on]) .what {
+  padding: 0;
+  text-align: center;
+}
+.columns .cell:not([data-on]) .price {
+  font-size: 16px;
+}
+.columns .cell:not([data-on]) .plus {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.columns .cell:not([data-on]) .plus .icon {
+  display: none;
+}
+/* On a picture only the plus. The price stands under the name */
+.photo .cell {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-end: 8px;
+  background: var(--red);
+  color: var(--on-red);
+}
+.photo .cell:hover {
+  background: var(--red-deep);
+  box-shadow: none;
+}
+.photo .cell button {
+  color: inherit;
+}
+.photo .cell:not([data-on]) .what,
+.photo .size {
+  display: none;
+}
+.photo .cell:not([data-on]) button {
+  width: 48px;
 }
 .cell[data-on] {
-  border-color: var(--red-line);
   background: var(--red);
   color: var(--on-red);
 }
 .cell[data-on] button {
   color: inherit;
 }
-.cell[data-on] button:focus-visible {
-  outline-color: var(--ink);
+.cell button:focus-visible {
   outline-offset: -4px;
+  border-radius: 14px;
+}
+.cell[data-on] button:focus-visible {
+  outline-color: var(--on-red);
 }
 .cell[data-on] .what {
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  min-width: 20px;
   padding: 0;
   line-height: 1.1;
 }
 .cell[data-on] b {
-  font-size: 20px;
+  font-size: 19px;
 }
 .cell[data-on] .size {
-  flex-basis: auto;
   font-size: 12px;
   font-weight: 600;
 }
 .waiting span {
-  height: 24px;
+  height: 20px;
   border-radius: var(--radius);
   background: var(--pale);
 }
-.waiting span + span {
-  width: 148px;
-  height: 48px;
+.waiting span:first-child {
+  height: auto;
+  margin-bottom: 10px;
+  aspect-ratio: 5 / 4;
 }
-@media (min-width: 80rem) {
-  [data-many] > .cells {
-    flex-basis: auto;
-    grid-template-columns: repeat(2, 176px);
-  }
-  [data-many] .cell {
-    min-width: 0;
-  }
-}
-.one > .more {
-  display: flex;
-  width: fit-content;
-  margin-top: 16px;
-}
-.first .frame .more {
+.home .more {
   margin-top: 16px;
   color: var(--red-text);
   font-size: 18px;
+}
+
+/* One dish */
+.one {
+  display: grid;
+  gap: 12px;
+}
+.one > img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--card);
+}
+.one h1 {
+  font-size: 40px;
+}
+.one .more {
+  justify-self: start;
+  min-height: 44px;
+  color: var(--soft);
+  font-weight: 400;
+}
+.one .choice {
+  grid-template-columns: 1fr;
+}
+.one .choice span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  font-size: 18px;
+}
+.one .choice small {
+  font-size: 18px;
+  font-weight: 700;
+}
+.one form {
+  margin-top: 4px;
+}
+/* With very large letters the button goes under the count */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.foot .cell {
+  flex: none;
+  min-width: 112px;
+  background: var(--pale);
+  color: var(--ink);
+}
+.foot .cell button:focus-visible {
+  outline-color: var(--ink);
+}
+.foot .button {
+  flex: 1;
+  justify-content: space-between;
+  min-height: 56px;
+  padding-inline: 12px;
+  font-size: 18px;
+}
+.foot .button strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 47.99rem) {
+  .menu:has(.one) {
+    padding-top: 0;
+  }
+  .one > img {
+    width: 100vw;
+    max-width: none;
+    margin-inline: calc(-1 * var(--side));
+    border-radius: 0;
+  }
+  /* Under the thumb. It never moves, so a press cannot miss it */
+  #root:has(.foot) {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .foot {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--white);
+  }
+}
+@media (min-width: 48rem) {
+  .one > img {
+    aspect-ratio: 16 / 9;
+  }
+  .one .choice {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+  .beside:has(.one) {
+    grid-template-columns: minmax(0, 640px);
+    justify-content: center;
+  }
+}
+@media (min-width: 64rem) {
+  .beside:has(.one) {
+    grid-template-columns: minmax(0, 640px) 340px;
+  }
+}
+.kitchen {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
 /* The ticket */
@@ -835,7 +1093,7 @@ button:disabled {
   padding: 20px 20px 16px;
   margin-bottom: 12px;
   border-radius: var(--card) var(--card) 0 0;
-  background: var(--white);
+  background: var(--paper, var(--white));
 }
 /* Torn off the roll */
 .ticket::after {
@@ -843,7 +1101,8 @@ button:disabled {
   position: absolute;
   inset: 100% 0 auto;
   height: 10px;
-  background: conic-gradient(from -45deg at bottom, #0000, var(--white) 1deg 89deg, #0000 90deg) 50% / 20px 100%;
+  background: conic-gradient(from -45deg at bottom, #0000, var(--paper, var(--white)) 1deg 89deg, #0000 90deg) 50% /
+    20px 100%;
 }
 .ticket .head {
   display: flex;
@@ -957,20 +1216,15 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* The floating bar on phones. The cart in it grows when something is inside */
+/* The bar on phones */
 .dock {
   position: fixed;
-  inset: auto 12px calc(12px + env(safe-area-inset-bottom));
+  inset: auto 0 0;
   z-index: 5;
   display: flex;
-  gap: 4px;
-  max-width: 480px;
-  margin-inline: auto;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 26px;
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
   background: var(--white);
-  box-shadow: 0 8px 28px rgb(var(--shade) / 0.22);
 }
 .dock a {
   display: grid;
@@ -978,26 +1232,22 @@ button:disabled {
   place-items: center;
   align-content: center;
   min-width: 0;
-  min-height: 54px;
-  border-radius: 20px;
+  min-height: 60px;
   color: var(--soft);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    flex-grow var(--slow),
-    background-color var(--quick);
 }
 .dock a[aria-current] {
-  background: var(--pale);
   color: var(--red-text);
 }
 .dock .full {
-  flex-grow: 2.4;
+  flex-grow: 1.8;
   grid-template-columns: auto auto;
   gap: 0 8px;
+  border-radius: 14px;
   background: var(--red);
   color: var(--on-red);
 }
@@ -1007,17 +1257,40 @@ button:disabled {
 .dock .n {
   min-width: 26px;
   padding-inline: 6px;
-  border-radius: 13px;
+  border-radius: 9px;
   background: var(--white);
   color: var(--red-text);
   font-size: 15px;
   line-height: 26px;
   text-align: center;
 }
+/* In the menu, with food in the cart: one wide button */
+.dock.go {
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.dock.go a {
+  display: flex;
+  gap: 10px;
+  padding-inline: 16px;
+  border-radius: 16px;
+  background: var(--red);
+  color: var(--on-red);
+  font-size: 18px;
+  pointer-events: auto;
+  box-shadow: 0 6px 18px rgb(var(--shade) / 0.3);
+}
+.dock.go strong {
+  margin-inline-start: auto;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
 @media (max-width: 59.99rem) {
   /* The end of the page stays above the bar */
   #root:has(.dock) {
-    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
   /* The keyboard is open: the bar would cover the field. It also stays away while a button of the form is pressed:
      the press takes the focus out of the field, and the bar would come back on top of the button and take the press */
@@ -1049,110 +1322,97 @@ button:disabled {
 }
 .doors {
   display: grid;
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.6em), 1fr));
+  gap: 12px;
+}
+.day .doors {
   margin-block: 24px;
+}
+.doors article {
+  padding: 16px;
+  border-radius: var(--card);
+  background: var(--pale);
+}
+.day .doors article {
+  background: var(--white);
 }
 .doors h3 {
   font:
-    400 34px/1.2 Lalezar,
+    400 28px/1.2 Lalezar,
     Cairo,
     sans-serif;
 }
 .doors a {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  font-size: 26px;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 19px;
   font-weight: 700;
   text-decoration: none;
 }
 .doors a:hover bdi {
   text-decoration: underline;
 }
-.doors p + a {
-  margin-top: 12px;
-}
 .doors .icon {
   color: var(--red-text);
 }
 @media (min-width: 48rem) {
   .doors {
-    grid-template-columns: 1fr 1fr;
+    gap: 24px;
   }
-}
-
-.last {
-  overflow: hidden;
-}
-.last .wrap {
-  position: relative;
-}
-.last h2 {
-  max-width: 9ch;
-  margin-bottom: 24px;
-  font-size: clamp(48px, 14vw, 104px);
-  line-height: 1.1;
-}
-.last p {
-  margin-top: 12px;
-}
-/* The tail feathers, close */
-.last svg {
-  position: absolute;
-  top: -90px;
-  inset-inline-end: -210px;
-  width: 460px;
-  color: var(--red-deep);
-}
-.last .wrap > :not(svg) {
-  position: relative;
-}
-@media (min-width: 60rem) {
-  .last svg {
-    top: -140px;
-    inset-inline-end: -60px;
-    width: 760px;
+  .doors article {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 32px;
+    padding: 24px 28px;
+  }
+  .doors h3,
+  .doors p {
+    flex-basis: 100%;
+  }
+  .doors h3 {
+    font-size: 34px;
+  }
+  .doors a {
+    font-size: 22px;
   }
 }
 
 /* Menu page */
 .menu {
-  padding-block: 24px 48px;
+  padding-block: 16px 48px;
 }
-.menu-top {
-  margin-bottom: 16px;
+.facts-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 24px;
+  margin-top: 8px;
+  font-size: 15px;
 }
-.menu-top h1 {
-  font-size: clamp(44px, 12vw, 72px);
-  line-height: 1.1;
-}
-.menu-top .open {
-  margin-block: 0 16px;
+.facts-line .open {
+  margin: 0;
 }
 .strip {
   position: sticky;
   top: 0;
   z-index: 4;
   display: flex;
-  gap: 4px;
-  min-height: 61px;
-  padding: 8px var(--side);
+  gap: 8px;
+  min-height: 65px;
+  margin-inline: calc(-1 * var(--side));
+  padding: 10px var(--side);
   overflow-x: auto;
-  background: var(--room);
+  background: var(--white);
   border-block-end: 1px solid var(--line);
   scrollbar-width: none;
 }
-@media (min-width: 76rem) {
-  .strip {
-    padding-inline: calc((100% - 1200px) / 2 + 32px);
-  }
-}
 .strip a {
   flex: none;
-  padding: 8px 16px;
-  border-radius: 999px;
+  padding: 6px 15px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
   font-weight: 700;
   line-height: 28px;
   text-decoration: none;
@@ -1161,23 +1421,60 @@ button:disabled {
   background: var(--pale);
 }
 .strip a[aria-current] {
+  border-color: var(--red);
   background: var(--red);
   color: var(--on-red);
 }
-.menu .beside {
-  margin-top: 24px;
-}
 .parts {
   display: grid;
-  gap: 24px;
+  gap: 40px;
+  padding-top: 20px;
 }
-.parts .part,
+.parts > * {
+  min-width: 0;
+}
 .part {
   scroll-margin-top: 0;
 }
+.part > h2 {
+  margin-bottom: 12px;
+}
+.menu .ticket {
+  --paper: var(--pale);
+}
 @media (max-width: 63.99rem) {
-  .menu .beside > .ticket {
+  .menu .ticket {
     display: none;
+  }
+}
+@media (min-width: 64rem) {
+  .shelf {
+    display: grid;
+    grid-template-columns: 176px minmax(0, 1fr) 300px;
+    gap: 32px;
+    align-items: start;
+    margin-top: 24px;
+  }
+  /* The parts of the menu stand beside it */
+  .strip {
+    top: 24px;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .strip a {
+    border-color: transparent;
+  }
+  .part {
+    scroll-margin-top: 24px;
+  }
+  .parts {
+    padding-top: 0;
+  }
+  .part > h2 {
+    font-size: 38px;
   }
 }
 /* Search in the menu */
@@ -1196,8 +1493,8 @@ button:disabled {
   width: 100%;
   min-height: 52px;
   padding: 8px 48px 8px 16px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
+  border: 2px solid var(--edge);
+  border-radius: 14px;
   background: var(--white);
 }
 .search input::placeholder {
@@ -1219,15 +1516,15 @@ button:disabled {
 .ask p {
   color: var(--soft);
 }
+/* A link in a line of text, large enough for the finger */
+.ask a,
+.one p a,
+.day > .wrap > p a {
+  display: inline-block;
+  padding-block: 8px;
+}
 .coming {
   min-height: 100svh;
-}
-.one {
-  display: grid;
-  gap: 16px;
-}
-.one .cells {
-  max-width: 320px;
 }
 
 /* Paper pages */
@@ -1426,27 +1723,73 @@ form {
 }
 
 /* Cart */
+.day:has(> .narrow > .basket) {
+  background: var(--white);
+  padding-top: 24px;
+}
+.day .narrow > .basket {
+  margin-top: 0;
+  padding: 0;
+}
+.basket::after {
+  display: none;
+}
 .edit > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   align-items: center;
   padding-block: 12px;
+  border-bottom: 1px solid var(--line);
 }
-.edit > li + li {
-  border-top: 1px solid var(--line);
+.edit img,
+.blank {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+}
+.blank {
+  display: grid;
+  place-items: center;
+  background: var(--pale);
+  color: var(--red-text);
+}
+.blank svg {
+  width: 34px;
 }
 .edit .name {
-  grid-column: 1 / -1;
+  flex: 1 1 7em;
+  min-width: 0;
   font-weight: 700;
+  line-height: 1.45;
 }
-.edit .name small {
+.edit .name a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+}
+.edit .name a:hover {
+  text-decoration: underline;
+}
+.edit .sum {
   display: block;
   color: var(--soft);
   font-weight: 400;
 }
 .ticket .edit .cell {
-  width: 152px;
+  flex: none;
+  min-width: 116px;
+  background: var(--pale);
+  color: var(--ink);
+}
+.ticket .edit .cell button:focus-visible {
+  outline-color: var(--ink);
+}
+.basket .total {
+  border: 0;
 }
 .ticket .head h1 {
   font-size: 36px;

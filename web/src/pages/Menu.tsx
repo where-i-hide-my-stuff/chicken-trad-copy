@@ -47,9 +47,9 @@ export function Menu() {
   return (
     <div className="menu">
       <div className="wrap menu-top">
-        <h1 {...heading}>المنيو</h1>
-        <p>الأسعار بالليرة اللبنانية</p>
-        <OpenNow />
+        <h1 className="sr" {...heading}>
+          المنيو
+        </h1>
         <label className="search">
           <span className="sr">دوّر بالمنيو</span>
           <Search />
@@ -61,28 +61,32 @@ export function Menu() {
             onChange={(e) => setWanted(e.target.value)}
           />
         </label>
+        <div className="facts-line">
+          <OpenNow />
+          <p>الأسعار بالليرة اللبنانية</p>
+        </div>
       </div>
-      {/* The empty strip keeps the place, so the menu does not jump when it arrives */}
-      {!loaded && <div className="strip" />}
-      {loaded && (
-        <nav className="strip" aria-label="أقسام المنيو" ref={strip}>
-          {parts.map(({ category }) => (
-            <a key={category} href={`#${category}`} aria-current={here === category || undefined}>
-              {categories[category]}
-            </a>
-          ))}
-        </nav>
-      )}
-      <div className="wrap beside">
+      <div className="wrap shelf">
+        {/* The empty strip keeps the place, so the menu does not jump when it arrives */}
+        {!loaded && <div className="strip" />}
+        {loaded && (
+          <nav className="strip" aria-label="أقسام المنيو" ref={strip}>
+            {parts.map(({ category }) => (
+              <a key={category} href={`#${category}`} aria-current={here === category || undefined}>
+                {categories[category]}
+              </a>
+            ))}
+          </nav>
+        )}
         <div className="parts">
           {!loaded && (
-            <div className="frame coming">
+            <div className="coming">
               <Board dishes={items ? [] : undefined} />
               {items && <p>المنيو فاضي هلّق. دقلنا ومنقلك شو في.</p>}
             </div>
           )}
           {loaded && parts.length === 0 && (
-            <div className="frame none" role="status">
+            <div className="none" role="status">
               <p>ما لقينا «{wanted.trim()}» بالمنيو.</p>
               <button type="button" className="button second" onClick={() => setWanted('')}>
                 شوف المنيو كلّه
@@ -90,7 +94,7 @@ export function Menu() {
             </div>
           )}
           {parts.map(({ category, dishes, noPrice }) => (
-            <section key={category} id={category} className="frame part" aria-labelledby={`${category}-title`}>
+            <section key={category} id={category} className="part" aria-labelledby={`${category}-title`}>
               <h2 id={`${category}-title`}>{categories[category]}</h2>
               {dishes.length > 0 && <Board dishes={dishes} />}
               {noPrice.length > 0 && (

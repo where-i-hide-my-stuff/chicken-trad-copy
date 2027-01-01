@@ -34,6 +34,9 @@ const blank: Details = {
   currency: 'LBP',
 };
 
+// The server accepts no more
+const maxOrderNote = 500;
+
 // Kept in this tab only, so a reload or a lost connection loses nothing
 const draftKey = 'order-draft';
 const sentKey = 'order-sent';
@@ -88,7 +91,13 @@ export function Checkout() {
 }
 
 const rows = (lines: ReturnType<typeof useStore>['lines']) =>
-  lines.map(({ item, quantity }) => ({ key: item.id, name: fullName(item), quantity, cents: item.priceCents! }));
+  lines.map(({ item, quantity, note }) => ({
+    key: item.id,
+    name: fullName(item),
+    quantity,
+    cents: item.priceCents!,
+    note,
+  }));
 
 function Form() {
   const { lines, subtotal, shop: loaded, area, setArea, empty, settle, reload } = useStore();
@@ -113,12 +122,20 @@ function Form() {
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!e.currentTarget.checkValidity()) return setError('في خانة ناقصة أو مش صح. شوف يلي بالأحمر.');
+    // The order has one note: the notes of the dishes come first, each with its dish
+    const note = [
+      ...lines.filter((line) => line.note).map((line) => `${fullName(line.item)}: ${line.note}`),
+      details.note.trim(),
+    ]
+      .filter(Boolean)
+      .join('، ');
+    if (note.length > maxOrderNote) return setError('الملاحظات طويلة كتير. قصّرها شوي، أو خبرنا ياها عالتلفون.');
     const order = {
       fulfilment: details.fulfilment,
       ...(delivery ? { areaId: area?.id, address: details.address.trim() } : { branch: details.branch }),
       customerName: details.customerName.trim(),
       phone: phoneNumber(details.phone),
-      note: details.note.trim(),
+      note,
       paymentMethod: details.paymentMethod,
       currency,
       lines: lines.map(({ item, quantity }) => ({ itemId: item.id, quantity })),
@@ -222,7 +239,7 @@ function Form() {
           name="note"
           rows={2}
           hint="متلاً: بلا بصل"
-          maxLength={500}
+          maxLength={maxOrderNote}
           value={details.note}
           onChange={(e) => change({ note: e.target.value })}
         />

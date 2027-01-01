@@ -1,4 +1,4 @@
-import { fullName } from '../menu';
+import { fullName, picture } from '../menu';
 import { amount, money } from '../money';
 import { go, Link, useHeading } from '../router';
 import { useStore } from '../store';
@@ -14,7 +14,7 @@ export function Cart() {
   return (
     <div className="day">
       <div className="wrap narrow">
-        <section className="ticket">
+        <section className="ticket basket">
           <div className="head">
             <Rooster />
             <h1 {...heading}>السلة</h1>
@@ -48,14 +48,21 @@ export function Cart() {
           {lines.length > 0 && (
             <>
               <ul className="edit">
-                {lines.map(({ item, quantity }) => (
+                {lines.map(({ item, quantity, note }) => (
                   <li key={item.id}>
-                    <span className="name">
-                      {fullName(item)}
-                      <small>{amount(item.priceCents!)} للواحد</small>
-                    </span>
+                    {item.imageVersion ? (
+                      <img src={picture(item)} alt="" width="64" height="64" />
+                    ) : (
+                      <span className="blank">
+                        <Rooster />
+                      </span>
+                    )}
+                    <div className="name">
+                      <Link href={`/menu/${item.id}`}>{fullName(item)}</Link>
+                      {note && <small className="kitchen">{note}</small>}
+                      <span className="sum">{amount(item.priceCents! * quantity)}</span>
+                    </div>
                     <Cell item={{ ...item, size: null }} />
-                    <span className="sum">{amount(item.priceCents! * quantity)}</span>
                   </li>
                 ))}
               </ul>
